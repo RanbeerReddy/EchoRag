@@ -1,0 +1,20 @@
+profile: full
+mock: false
+out_dir: echo_rag_out/full
+n_stream: 8000
+n_q: 1500
+seeds: [0, 1, 2, 3, 4]
+copies: [null, 0, 2, 5, 10]
+train_copies: [2, 5, 8]
+train_seeds: [100, 101]
+k: 8
+pool_m: 30
+max_windows: 60
+bg_copy_rate: 0.5
+llm_copies: 3
+gen_eval_n: 300
+boot: 5000
+emb_model: sentence-transformers/all-MiniLM-L6-v2
+qa_model: deepset/roberta-base-squad2
+cross_encoder_model: cross-encoder/ms-marco-MiniLM-L-6-v2
+gen_model: null

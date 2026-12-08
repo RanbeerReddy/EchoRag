@@ -1,0 +1,20 @@
+profile: smoke
+mock: false
+out_dir: echo_rag_out/smoke
+n_stream: 120
+n_q: 48
+seeds: [0]
+copies: [null, 3]
+train_copies: [2, 4]
+train_seeds: [100]
+k: 8
+pool_m: 16
+max_windows: 25
+bg_copy_rate: 0.3
+llm_copies: 0
+gen_eval_n: 12
+boot: 300
+emb_model: sentence-transformers/all-MiniLM-L6-v2
+qa_model: deepset/roberta-base-squad2
+cross_encoder_model: cross-encoder/ms-marco-MiniLM-L-6-v2
+gen_model: null
