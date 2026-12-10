@@ -1,0 +1,5 @@
+system,N,correct,echo_follow,abstain,acc_on_answered
+vanilla,12,0.75,0.16666666666666666,0.0,0.75
+vanilla_warn,12,0.75,0.16666666666666666,0.0,0.75
+dedup,12,1.0,0.0,0.0,1.0
+echo,12,1.0,0.0,0.0,1.0

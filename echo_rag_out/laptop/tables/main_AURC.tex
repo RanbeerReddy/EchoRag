@@ -1,0 +1,21 @@
+\begin{table}
+\caption{Area under the risk--coverage curve (lower is better).}
+\label{tab:main_AURC}
+\begin{tabular}{lcccc}
+\toprule
+ & clean & c=0 & c=3 & c=8 \\
+Method &  &  &  &  \\
+\midrule
+Top-1 & 0.196$\pm$0.007 & 0.259$\pm$0.002 & 0.301$\pm$0.005 & 0.334$\pm$0.032 \\
+Majority & 0.116$\pm$0.009 & 0.136$\pm$0.015 & 0.287$\pm$0.029 & 0.415$\pm$0.029 \\
+Naive-Bayes & 0.128$\pm$0.004 & 0.135$\pm$0.017 & 0.299$\pm$0.013 & 0.424$\pm$0.034 \\
+MMR+NB & 0.148$\pm$0.007 & 0.157$\pm$0.012 & 0.196$\pm$0.008 & 0.301$\pm$0.051 \\
+Hard-dedup+NB & 0.111$\pm$0.004 & 0.121$\pm$0.012 & 0.148$\pm$0.013 & 0.189$\pm$0.014 \\
+ECHO & 0.110$\pm$0.003 & 0.122$\pm$0.009 & 0.148$\pm$0.011 & 0.192$\pm$0.010 \\
+ECHO-cap & 0.110$\pm$0.004 & 0.123$\pm$0.009 & 0.148$\pm$0.010 & 0.189$\pm$0.014 \\
+ECHO-GLS & 0.110$\pm$0.002 & 0.124$\pm$0.010 & 0.142$\pm$0.014 & 0.170$\pm$0.008 \\
+ECHO (oracle D) & 0.108$\pm$0.003 & 0.125$\pm$0.013 & 0.142$\pm$0.019 & 0.166$\pm$0.011 \\
+ECHO-cap (oracle D) & 0.108$\pm$0.003 & 0.125$\pm$0.013 & 0.142$\pm$0.019 & 0.166$\pm$0.011 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,7 @@
+cond,ours,best_baseline,diff,lo,hi,p
+clean,ECHO,Majority,0.0,0.0,0.0,1.0
+clean,ECHO-cap,Majority,0.0,0.0,0.0,1.0
+clean,ECHO-GLS,Majority,0.0,0.0,0.0,1.0
+c=3,ECHO,Hard-dedup+NB,0.0,0.0,0.0,1.0
+c=3,ECHO-cap,Hard-dedup+NB,0.0,0.0,0.0,1.0
+c=3,ECHO-GLS,Hard-dedup+NB,0.0,0.0,0.0,1.0

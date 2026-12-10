@@ -1,0 +1,29 @@
+\begin{table}
+\caption{Passage selection under a fixed budget at c=3.}
+\label{tab:ir}
+\begin{tabular}{lccc}
+\toprule
+ &  & acc & AURC & ECE \\
+budget & selector &  &  &  \\
+\midrule
+\multirow[t]{5}{*}{4} & topB & 0.800000 & 0.033000 & 0.130000 \\
+ & mmr_cos & 0.800000 & 0.050000 & 0.150000 \\
+ & mmr_dep & 0.900000 & 0.016000 & 0.081000 \\
+ & ir & 0.900000 & 0.016000 & 0.081000 \\
+ & ir_dpp & 0.900000 & 0.016000 & 0.124000 \\
+\cline{1-5}
+\multirow[t]{5}{*}{6} & topB & 0.950000 & 0.005000 & 0.089000 \\
+ & mmr_cos & 0.950000 & 0.003000 & 0.048000 \\
+ & mmr_dep & 1.000000 & 0.000000 & 0.032000 \\
+ & ir & 1.000000 & 0.000000 & 0.041000 \\
+ & ir_dpp & 1.000000 & 0.000000 & 0.056000 \\
+\cline{1-5}
+\multirow[t]{5}{*}{8} & topB & 1.000000 & 0.000000 & 0.041000 \\
+ & mmr_cos & 1.000000 & 0.000000 & 0.042000 \\
+ & mmr_dep & 1.000000 & 0.000000 & 0.003000 \\
+ & ir & 1.000000 & 0.000000 & 0.003000 \\
+ & ir_dpp & 1.000000 & 0.000000 & 0.003000 \\
+\cline{1-5}
+\bottomrule
+\end{tabular}
+\end{table}

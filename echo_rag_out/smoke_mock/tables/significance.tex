@@ -1,0 +1,19 @@
+\begin{table}
+\caption{Paired bootstrap (95\% CI) of accuracy difference: ECHO variant minus strongest non-ECHO baseline.}
+\label{tab:sig}
+\begin{tabular}{lccccc}
+\toprule
+ &  & best_baseline & diff & lo & hi & p \\
+cond & ours &  &  &  &  &  \\
+\midrule
+\multirow[t]{3}{*}{clean} & ECHO & Majority & 0.000000 & 0.000000 & 0.000000 & 1.000000 \\
+ & ECHO-cap & Majority & 0.000000 & 0.000000 & 0.000000 & 1.000000 \\
+ & ECHO-GLS & Majority & 0.000000 & 0.000000 & 0.000000 & 1.000000 \\
+\cline{1-7}
+\multirow[t]{3}{*}{c=3} & ECHO & Hard-dedup+NB & 0.000000 & 0.000000 & 0.000000 & 1.000000 \\
+ & ECHO-cap & Hard-dedup+NB & 0.000000 & 0.000000 & 0.000000 & 1.000000 \\
+ & ECHO-GLS & Hard-dedup+NB & 0.000000 & 0.000000 & 0.000000 & 1.000000 \\
+\cline{1-7}
+\bottomrule
+\end{tabular}
+\end{table}

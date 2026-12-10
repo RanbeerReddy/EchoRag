@@ -51,7 +51,7 @@ Or run offline code-path smoke test:
 ```powershell
 python scripts/run_experiments.py --profile smoke --mock
 ```
-For laptop (RTX 3050 4GB VRAM) and full paper runs:
+For laptop  and full paper runs:
 ```powershell
 python scripts/run_experiments.py --profile laptop
 python scripts/run_experiments.py --profile full

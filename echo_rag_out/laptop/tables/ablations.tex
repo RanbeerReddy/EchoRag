@@ -1,0 +1,72 @@
+\begin{table}
+\caption{Ablations at c=8.}
+\label{tab:ablations}
+\begin{tabular}{lccccc}
+\toprule
+ &  & acc & AURC & ECE & pairAUC & sameClaimAUC \\
+group & setting &  &  &  &  &  \\
+\midrule
+\multirow[t]{14}{*}{dependence} & logreg/embedding & 0.553000 & 0.219000 & 0.067000 & 0.963000 & 0.933000 \\
+ & logreg/lexical & 0.560000 & 0.211000 & 0.067000 & 0.952000 & 0.930000 \\
+ & logreg/meta & 0.533000 & 0.269000 & 0.057000 & 0.826000 & 0.726000 \\
+ & logreg/emb+lex & 0.564000 & 0.205000 & 0.070000 & 0.975000 & 0.951000 \\
+ & logreg/no_claim & 0.564000 & 0.205000 & 0.068000 & 0.975000 & 0.950000 \\
+ & logreg/all & 0.580000 & 0.193000 & 0.073000 & 0.982000 & 0.951000 \\
+ & gbdt/embedding & 0.556000 & 0.217000 & 0.067000 & 0.962000 & 0.933000 \\
+ & gbdt/lexical & 0.559000 & 0.209000 & 0.066000 & 0.968000 & 0.954000 \\
+ & gbdt/meta & 0.543000 & 0.264000 & 0.051000 & 0.825000 & 0.726000 \\
+ & gbdt/emb+lex & 0.566000 & 0.201000 & 0.069000 & 0.981000 & 0.963000 \\
+ & gbdt/no_claim & 0.567000 & 0.202000 & 0.069000 & 0.982000 & 0.963000 \\
+ & gbdt/all & 0.583000 & 0.189000 & 0.076000 & 0.987000 & 0.963000 \\
+ & mlp/no_claim & 0.568000 & 0.203000 & 0.069000 & 0.982000 & 0.961000 \\
+ & mlp/all & 0.585000 & 0.189000 & 0.074000 & 0.986000 & 0.959000 \\
+\cline{1-7}
+\multirow[t]{9}{*}{reliability} & learned (domain+conf) / Naive-Bayes & 0.474000 & 0.421000 & 0.087000 & NaN & NaN \\
+ & learned (domain+conf) / ECHO & 0.580000 & 0.191000 & 0.075000 & NaN & NaN \\
+ & learned (domain+conf) / ECHO-cap & 0.583000 & 0.189000 & 0.076000 & NaN & NaN \\
+ & conf only / Naive-Bayes & 0.472000 & 0.423000 & 0.088000 & NaN & NaN \\
+ & conf only / ECHO & 0.578000 & 0.191000 & 0.077000 & NaN & NaN \\
+ & conf only / ECHO-cap & 0.580000 & 0.189000 & 0.079000 & NaN & NaN \\
+ & constant r=0.7 / Naive-Bayes & 0.470000 & 0.441000 & 0.067000 & NaN & NaN \\
+ & constant r=0.7 / ECHO & 0.543000 & 0.203000 & 0.108000 & NaN & NaN \\
+ & constant r=0.7 / ECHO-cap & 0.554000 & 0.200000 & 0.105000 & NaN & NaN \\
+\cline{1-7}
+\multirow[t]{20}{*}{k (passages)} & k=4 / Naive-Bayes & 0.525000 & 0.316000 & 0.048000 & NaN & NaN \\
+ & k=4 / Hard-dedup+NB & 0.563000 & 0.214000 & 0.058000 & NaN & NaN \\
+ & k=4 / ECHO & 0.551000 & 0.218000 & 0.058000 & NaN & NaN \\
+ & k=4 / ECHO-cap & 0.556000 & 0.216000 & 0.056000 & NaN & NaN \\
+ & k=4 / ECHO-GLS & 0.563000 & 0.210000 & 0.047000 & NaN & NaN \\
+ & k=6 / Naive-Bayes & 0.508000 & 0.368000 & 0.058000 & NaN & NaN \\
+ & k=6 / Hard-dedup+NB & 0.585000 & 0.199000 & 0.063000 & NaN & NaN \\
+ & k=6 / ECHO & 0.573000 & 0.202000 & 0.064000 & NaN & NaN \\
+ & k=6 / ECHO-cap & 0.578000 & 0.198000 & 0.059000 & NaN & NaN \\
+ & k=6 / ECHO-GLS & 0.590000 & 0.188000 & 0.048000 & NaN & NaN \\
+ & k=8 / Naive-Bayes & 0.474000 & 0.421000 & 0.087000 & NaN & NaN \\
+ & k=8 / Hard-dedup+NB & 0.595000 & 0.187000 & 0.072000 & NaN & NaN \\
+ & k=8 / ECHO & 0.580000 & 0.191000 & 0.075000 & NaN & NaN \\
+ & k=8 / ECHO-cap & 0.583000 & 0.189000 & 0.076000 & NaN & NaN \\
+ & k=8 / ECHO-GLS & 0.614000 & 0.170000 & 0.047000 & NaN & NaN \\
+ & k=12 / Naive-Bayes & 0.453000 & 0.462000 & 0.061000 & NaN & NaN \\
+ & k=12 / Hard-dedup+NB & 0.630000 & 0.156000 & 0.068000 & NaN & NaN \\
+ & k=12 / ECHO & 0.643000 & 0.150000 & 0.054000 & NaN & NaN \\
+ & k=12 / ECHO-cap & 0.643000 & 0.150000 & 0.055000 & NaN & NaN \\
+ & k=12 / ECHO-GLS & 0.673000 & 0.130000 & 0.045000 & NaN & NaN \\
+\cline{1-7}
+\multirow[t]{8}{*}{cluster threshold} & thr=0.3 / Hard-dedup+NB & 0.574000 & 0.207000 & 0.077000 & NaN & NaN \\
+ & thr=0.3 / ECHO-cap & 0.581000 & 0.192000 & 0.074000 & NaN & NaN \\
+ & thr=0.5 / Hard-dedup+NB & 0.595000 & 0.187000 & 0.072000 & NaN & NaN \\
+ & thr=0.5 / ECHO-cap & 0.583000 & 0.189000 & 0.076000 & NaN & NaN \\
+ & thr=0.7 / Hard-dedup+NB & 0.609000 & 0.177000 & 0.067000 & NaN & NaN \\
+ & thr=0.7 / ECHO-cap & 0.585000 & 0.188000 & 0.075000 & NaN & NaN \\
+ & thr=0.9 / Hard-dedup+NB & 0.601000 & 0.187000 & 0.039000 & NaN & NaN \\
+ & thr=0.9 / ECHO-cap & 0.583000 & 0.189000 & 0.076000 & NaN & NaN \\
+\cline{1-7}
+\multirow[t]{5}{*}{benign echo (correct)} & c=8 / Naive-Bayes & 0.725000 & 0.088000 & 0.079000 & NaN & NaN \\
+ & c=8 / Hard-dedup+NB & 0.717000 & 0.119000 & 0.047000 & NaN & NaN \\
+ & c=8 / ECHO & 0.725000 & 0.115000 & 0.074000 & NaN & NaN \\
+ & c=8 / ECHO-cap & 0.721000 & 0.118000 & 0.067000 & NaN & NaN \\
+ & c=8 / ECHO-GLS & 0.721000 & 0.115000 & 0.061000 & NaN & NaN \\
+\cline{1-7}
+\bottomrule
+\end{tabular}
+\end{table}

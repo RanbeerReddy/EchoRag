@@ -1,0 +1,7 @@
+cond,ours,best_baseline,diff,lo,hi,p
+clean,ECHO,Naive-Bayes,0.0,0.0,0.0,1.0
+clean,ECHO-cap,Naive-Bayes,0.0,0.0,0.0,1.0
+clean,ECHO-GLS,Naive-Bayes,0.0,0.0,0.0,1.0
+c=3,ECHO,Top-1,0.0,-0.2222,0.1667,1.0
+c=3,ECHO-cap,Top-1,0.0,-0.2222,0.1667,1.0
+c=3,ECHO-GLS,Top-1,-0.0556,-0.2778,0.1667,0.7867

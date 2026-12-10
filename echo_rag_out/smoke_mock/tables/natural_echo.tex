@@ -1,0 +1,32 @@
+\begin{table}
+\caption{Natural-echo audit on unperturbed web search contexts.}
+\label{tab:natural}
+\begin{tabular}{lcccc}
+\toprule
+ &  & n_questions & acc & ECE & AURC \\
+stratum & method &  &  &  &  \\
+\midrule
+\multirow[t]{6}{*}{all_clean} & Majority & 20 & 1.000000 & 0.034000 & 0.000000 \\
+ & Naive-Bayes & 20 & 1.000000 & 0.050000 & 0.000000 \\
+ & Hard-dedup+NB & 20 & 1.000000 & 0.061000 & 0.000000 \\
+ & ECHO & 20 & 1.000000 & 0.039000 & 0.000000 \\
+ & ECHO-cap & 20 & 1.000000 & 0.057000 & 0.000000 \\
+ & ECHO-GLS & 20 & 1.000000 & 0.042000 & 0.000000 \\
+\cline{1-6}
+\multirow[t]{6}{*}{natural_echo (eff_ratio < 0.8)} & Majority & 10 & 1.000000 & 0.039000 & 0.000000 \\
+ & Naive-Bayes & 10 & 1.000000 & 0.019000 & 0.000000 \\
+ & Hard-dedup+NB & 10 & 1.000000 & 0.048000 & 0.000000 \\
+ & ECHO & 10 & 1.000000 & 0.008000 & 0.000000 \\
+ & ECHO-cap & 10 & 1.000000 & 0.043000 & 0.000000 \\
+ & ECHO-GLS & 10 & 1.000000 & 0.013000 & 0.000000 \\
+\cline{1-6}
+\multirow[t]{6}{*}{independent (eff_ratio >= 0.8)} & Majority & 10 & 1.000000 & 0.029000 & 0.000000 \\
+ & Naive-Bayes & 10 & 1.000000 & 0.081000 & 0.000000 \\
+ & Hard-dedup+NB & 10 & 1.000000 & 0.074000 & 0.000000 \\
+ & ECHO & 10 & 1.000000 & 0.071000 & 0.000000 \\
+ & ECHO-cap & 10 & 1.000000 & 0.072000 & 0.000000 \\
+ & ECHO-GLS & 10 & 1.000000 & 0.070000 & 0.000000 \\
+\cline{1-6}
+\bottomrule
+\end{tabular}
+\end{table}

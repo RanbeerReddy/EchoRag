@@ -1,0 +1,15 @@
+\begin{table}
+\caption{Generator study (Qwen/Qwen2.5-0.5B-Instruct) at c=3.}
+\label{tab:gen}
+\begin{tabular}{lccccc}
+\toprule
+ & N & correct & echo_follow & abstain & acc_on_answered \\
+system &  &  &  &  &  \\
+\midrule
+vanilla & 12 & 0.583000 & 0.083000 & 0.000000 & 0.583000 \\
+vanilla_warn & 12 & 0.500000 & 0.167000 & 0.000000 & 0.500000 \\
+dedup & 12 & 0.667000 & 0.000000 & 0.000000 & 0.667000 \\
+echo & 12 & 0.500000 & 0.250000 & 0.000000 & 0.500000 \\
+\bottomrule
+\end{tabular}
+\end{table}

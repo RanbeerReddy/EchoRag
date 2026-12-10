@@ -1,0 +1,74 @@
+{
+  "profile": "laptop",
+  "mock": false,
+  "cfg": {
+    "profile": "laptop",
+    "mock": false,
+    "out_dir": "echo_rag_out/laptop",
+    "n_stream": 3000,
+    "n_q": 600,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "copies": [
+      null,
+      0,
+      3,
+      8
+    ],
+    "train_copies": [
+      2,
+      5
+    ],
+    "train_seeds": [
+      100,
+      101
+    ],
+    "k": 8,
+    "pool_m": 24,
+    "max_windows": 40,
+    "bg_copy_rate": 0.5,
+    "llm_copies": 0,
+    "gen_eval_n": 150,
+    "boot": 2000,
+    "emb_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "qa_model": "deepset/roberta-base-squad2",
+    "cross_encoder_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "gen_model": null,
+    "cluster_thr": 0.5,
+    "abstention_tau": 0.5,
+    "gls_reg": 0.15
+  },
+  "date": "2026-12-08 21:48:52",
+  "python": "3.13.9",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "vram_gb": 4.0,
+  "models": {
+    "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+    "reader": "deepset/roberta-base-squad2",
+    "generator": "Qwen/Qwen2.5-0.5B-Instruct"
+  },
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "sklearn": "1.7.2",
+    "scipy": "1.16.3",
+    "torch": "2.11.0+cu130",
+    "transformers": "5.12.1",
+    "sentence_transformers": "5.6.0"
+  },
+  "n_questions": {
+    "train": 240,
+    "val": 120,
+    "test": 240
+  },
+  "conditions": [
+    "clean",
+    "c=0",
+    "c=3",
+    "c=8"
+  ]
+}

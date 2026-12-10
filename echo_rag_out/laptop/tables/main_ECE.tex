@@ -1,0 +1,21 @@
+\begin{table}
+\caption{Expected calibration error (lower is better).}
+\label{tab:main_ECE}
+\begin{tabular}{lcccc}
+\toprule
+ & clean & c=0 & c=3 & c=8 \\
+Method &  &  &  &  \\
+\midrule
+Top-1 & 0.066$\pm$0.010 & 0.064$\pm$0.016 & 0.067$\pm$0.031 & 0.065$\pm$0.028 \\
+Majority & 0.058$\pm$0.014 & 0.088$\pm$0.002 & 0.109$\pm$0.013 & 0.079$\pm$0.006 \\
+Naive-Bayes & 0.099$\pm$0.018 & 0.083$\pm$0.004 & 0.079$\pm$0.035 & 0.092$\pm$0.041 \\
+MMR+NB & 0.082$\pm$0.012 & 0.053$\pm$0.012 & 0.094$\pm$0.028 & 0.056$\pm$0.009 \\
+Hard-dedup+NB & 0.073$\pm$0.007 & 0.061$\pm$0.016 & 0.092$\pm$0.028 & 0.089$\pm$0.040 \\
+ECHO & 0.067$\pm$0.001 & 0.055$\pm$0.017 & 0.099$\pm$0.022 & 0.082$\pm$0.020 \\
+ECHO-cap & 0.069$\pm$0.005 & 0.068$\pm$0.014 & 0.096$\pm$0.023 & 0.084$\pm$0.023 \\
+ECHO-GLS & 0.063$\pm$0.006 & 0.063$\pm$0.016 & 0.108$\pm$0.023 & 0.064$\pm$0.008 \\
+ECHO (oracle D) & 0.068$\pm$0.005 & 0.063$\pm$0.019 & 0.091$\pm$0.031 & 0.065$\pm$0.018 \\
+ECHO-cap (oracle D) & 0.068$\pm$0.005 & 0.063$\pm$0.019 & 0.091$\pm$0.031 & 0.065$\pm$0.018 \\
+\bottomrule
+\end{tabular}
+\end{table}

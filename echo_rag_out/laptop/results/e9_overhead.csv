@@ -1,0 +1,2 @@
+pool_m,k,ms_per_question,mae_raw_k,mae_echo_keff,corr_keff_true,device
+24,8,64.90628099999412,2.080394922425952,0.29637224769246406,0.9275455685835302,cpu

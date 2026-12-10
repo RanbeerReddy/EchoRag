@@ -1,0 +1,64 @@
+{
+  "profile": "smoke",
+  "mock": true,
+  "cfg": {
+    "profile": "smoke",
+    "mock": true,
+    "out_dir": "echo_rag_out\\smoke_mock",
+    "n_stream": 120,
+    "n_q": 48,
+    "seeds": [
+      0
+    ],
+    "copies": [
+      null,
+      3
+    ],
+    "train_copies": [
+      2,
+      4
+    ],
+    "train_seeds": [
+      100
+    ],
+    "k": 8,
+    "pool_m": 16,
+    "max_windows": 25,
+    "bg_copy_rate": 0.3,
+    "llm_copies": 0,
+    "gen_eval_n": 12,
+    "boot": 300,
+    "emb_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "qa_model": "deepset/roberta-base-squad2",
+    "cross_encoder_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "gen_model": null,
+    "cluster_thr": 0.5,
+    "abstention_tau": 0.5,
+    "gls_reg": 0.15
+  },
+  "date": "2026-12-08 20:50:25",
+  "python": "3.13.9",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "gpu": "cpu",
+  "vram_gb": 0.0,
+  "models": {
+    "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+    "reader": "deepset/roberta-base-squad2",
+    "generator": "mock-llm"
+  },
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "sklearn": "1.7.2",
+    "scipy": "1.16.3"
+  },
+  "n_questions": {
+    "train": 19,
+    "val": 9,
+    "test": 20
+  },
+  "conditions": [
+    "clean",
+    "c=3"
+  ]
+}

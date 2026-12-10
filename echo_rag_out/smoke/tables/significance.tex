@@ -1,0 +1,19 @@
+\begin{table}
+\caption{Paired bootstrap (95\% CI) of accuracy difference: ECHO variant minus strongest non-ECHO baseline.}
+\label{tab:sig}
+\begin{tabular}{lccccc}
+\toprule
+ &  & best_baseline & diff & lo & hi & p \\
+cond & ours &  &  &  &  &  \\
+\midrule
+\multirow[t]{3}{*}{clean} & ECHO & Naive-Bayes & 0.000000 & 0.000000 & 0.000000 & 1.000000 \\
+ & ECHO-cap & Naive-Bayes & 0.000000 & 0.000000 & 0.000000 & 1.000000 \\
+ & ECHO-GLS & Naive-Bayes & 0.000000 & 0.000000 & 0.000000 & 1.000000 \\
+\cline{1-7}
+\multirow[t]{3}{*}{c=3} & ECHO & Top-1 & 0.000000 & -0.222200 & 0.166700 & 1.000000 \\
+ & ECHO-cap & Top-1 & 0.000000 & -0.222200 & 0.166700 & 1.000000 \\
+ & ECHO-GLS & Top-1 & -0.055600 & -0.277800 & 0.166700 & 0.786700 \\
+\cline{1-7}
+\bottomrule
+\end{tabular}
+\end{table}

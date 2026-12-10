@@ -1,0 +1,25 @@
+\begin{table}
+\caption{Generalization to held-out and adversarial echo types.}
+\label{tab:heldout}
+\begin{tabular}{lccc}
+\toprule
+ &  & acc & ECE & AURC \\
+setting & method &  &  &  \\
+\midrule
+\multirow[t]{6}{*}{adversarial} & ECHO & 1.000000 & 0.000000 & 0.000000 \\
+ & ECHO (oracle D) & 1.000000 & 0.000000 & 0.000000 \\
+ & ECHO-GLS & 1.000000 & 0.000000 & 0.000000 \\
+ & ECHO-cap & 0.950000 & 0.050000 & 0.003000 \\
+ & Hard-dedup+NB & 0.950000 & 0.050000 & 0.003000 \\
+ & Naive-Bayes & 1.000000 & 0.068000 & 0.000000 \\
+\cline{1-5}
+\multirow[t]{6}{*}{held-out} & ECHO & 1.000000 & 0.001000 & 0.000000 \\
+ & ECHO (oracle D) & 1.000000 & 0.008000 & 0.000000 \\
+ & ECHO-GLS & 1.000000 & 0.002000 & 0.000000 \\
+ & ECHO-cap & 0.950000 & 0.050000 & 0.003000 \\
+ & Hard-dedup+NB & 0.950000 & 0.052000 & 0.003000 \\
+ & Naive-Bayes & 1.000000 & 0.000000 & 0.000000 \\
+\cline{1-5}
+\bottomrule
+\end{tabular}
+\end{table}

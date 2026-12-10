@@ -1,0 +1,15 @@
+\begin{table}
+\caption{Generator study (mock-llm) at c=3.}
+\label{tab:gen}
+\begin{tabular}{lccccc}
+\toprule
+ & N & correct & echo_follow & abstain & acc_on_answered \\
+system &  &  &  &  &  \\
+\midrule
+vanilla & 12 & 0.750000 & 0.167000 & 0.000000 & 0.750000 \\
+vanilla_warn & 12 & 0.750000 & 0.167000 & 0.000000 & 0.750000 \\
+dedup & 12 & 1.000000 & 0.000000 & 0.000000 & 1.000000 \\
+echo & 12 & 1.000000 & 0.000000 & 0.000000 & 1.000000 \\
+\bottomrule
+\end{tabular}
+\end{table}
