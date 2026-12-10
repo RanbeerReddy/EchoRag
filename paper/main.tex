@@ -1,0 +1,98 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+\usepackage{natbib}
+
+\newtheorem{proposition}{Proposition}
+
+% Point this macro to the desired profile output directory (smoke | laptop | full)
+\newcommand{\outdir}{../echo_rag_out/laptop}
+
+\title{Counting Witnesses, Not Passages: Dependence-Aware Evidence Fusion and Independence-Seeking Retrieval for Retrieval-Augmented Generation}
+\author{ECHO-RAG Authors}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Retrieval-augmented generation (RAG) systems retrieve top-$k$ passages and implicitly treat them as $k$ independent pieces of evidence. On the web and in enterprise corpora, retrieved sets are routinely contaminated by syndicated wire stories, scraped mirrors, quotations, and re-indexed LLM paraphrases sharing a latent origin $o(i)$. Consequently, raw passage count $k$ overstates the effective number of independent witnesses $k_{\mathrm{eff}} \le k$, allowing a single widely echoed misconception to outvote multiple independent correct sources in both claim aggregators and LLM generators. We introduce \textbf{ECHO-RAG}, which (i) learns a claim-aware passage-dependence estimator $D_{ij} = \Pr[o(i)=o(j)\mid\phi_{ij}]$, (ii) converts $D$ into Kish-style soft, cluster-capped (\texttt{ECHO-cap}), and precision-projected (\texttt{ECHO-GLS}) effective weights, (iii) fuses reliability-scored claims into a temperature-calibrated posterior for selective answering, (iv) exposes independent support via an echo-aware evidence digest, and (v) performs submodular independence-seeking re-retrieval (\texttt{ECHO-IR}/\texttt{ECHO-DPP}) under a fixed passage budget. We further introduce \textbf{EchoBench}, a reproducible echo-injection and natural-echo audit protocol over real TriviaQA web contexts.
+\end{abstract}
+
+\section{Introduction}
+Standard RAG pipelines \citep{lewis2020rag} optimize relevance at retrieval time and aggregate passages via context concatenation or soft voting. However, relevant copies of a passage are themselves relevant, biasing top-$k$ lists toward \emph{echo chambers}. Existing self-reflective RAG frameworks \citep{asai2024selfrag,yan2024crag} evaluate passages individually, robustness studies focus on irrelevant distractors \citep{cuconasu2024power}, and diversity rerankers such as MMR \citep{carbonell1998mmr} are claim-blind and discard genuine independent corroboration. Drawing on survey-sampling effective sample size \citep{kish1965survey} and truth discovery with copy detection \citep{dong2009truth}, we propose \textbf{ECHO-RAG}.
+
+\section{Problem Formulation and Theory}
+Let $\mathcal{P}=\{p_1,\dots,p_k\}$ be retrieved passages for question $x$, with latent origins $o(i)$, extracted claims $a_i \in \{1,\dots,K\}$, and estimated reliabilities $r_i \in (0,1)$. Let $\ell(r) = \log\frac{r(K-1)}{1-r}$.
+
+\begin{proposition}[Equicorrelated Effective Witnesses]
+Let $X_1,\dots,X_n$ be unit-variance evidence signals with pairwise correlation $\rho$. Then $\operatorname{Var}(\bar{X}) = \frac{1+(n-1)\rho}{n}$, yielding effective sample size $n_{\mathrm{eff}} = \frac{n}{1+(n-1)\rho}$. With $D_{ij}=\rho$, Kish weights $w_i = (1+\sum_{j\neq i} D_{ij})^{-1}$ satisfy $\sum_i w_i = n_{\mathrm{eff}}$.
+\end{proposition}
+
+\begin{proposition}[Echo Overconfidence of Naive Fusion]
+Suppose $c$ exact copies of one wrong origin (reliability $r_w$) compete with $m$ independent correct origins (reliability $r_g$). Naive log-likelihood-ratio fusion selects the wrong claim iff $c\,\ell(r_w) > m\,\ell(r_g)$, whereas exact origin-aware weighting reduces $c$ to $1$.
+\end{proposition}
+
+\begin{proposition}[Cluster-Cap Bound]
+Under \texttt{ECHO-cap}, $w_i^{\mathrm{cap}} = \min\!\big(w_i, 1/|C(i)|\big)$ where $C(i)$ is the dependency component of $i$, every dependency cluster contributes total weight $\sum_{i \in C} w_i^{\mathrm{cap}} \le 1$ regardless of cluster size or residual off-diagonal estimation noise.
+\end{proposition}
+
+\section{ECHO-RAG Architecture}
+ECHO-RAG computes pairwise features $\phi_{ij}$ (embedding cosine, word-shingle Jaccard and containment, 64-perm MinHash, longest contiguous common span, same-domain, same-claim, length ratio, both-claim) and predicts $D_{ij} \in [0,1]$ via a learned classifier trained on synthetic echo injection. Passage reliabilities $r_i$ are estimated strictly on natural passages via question-split domain priors and extractor confidence. Claim logits $z_c = \sum_i w_i \mathbb{I}[a_i=c]\ell(r_i)$ are temperature-scaled \citep{guo2017calibration} on held-out validation data for selective answering \citep{geifman2017selective}. For uncertain stage-1 posteriors ($\max_c \pi_c < \tau$), \texttt{ECHO-DPP} selects remaining passages maximizing relevance plus marginal log-determinant independence gain $\log\det(\Sigma_{S\cup\{i\}}) - \log\det(\Sigma_S)$. Finally, the generator receives one representative per cluster alongside an echo-aware evidence digest.
+
+\section{Experiments}
+All tables and figures below are automatically populated from \texttt{\outdir}.
+
+\subsection{Controlled Simulation (EchoSim)}
+\input{\outdir/tables/echosim_main.tex}
+
+\subsection{EchoBench Main Results, Calibration, and Significance}
+\input{\outdir/tables/main_acc.tex}
+\input{\outdir/tables/main_ECE.tex}
+\input{\outdir/tables/main_AURC.tex}
+\input{\outdir/tables/significance.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.82\linewidth]{\outdir/figures/fig_accuracy_vs_echo.pdf}
+  \caption{Accuracy across echo contamination conditions on EchoBench.}
+  \label{fig:acc_echo}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\linewidth]{\outdir/figures/fig_risk_coverage_reliability.pdf}
+  \caption{Risk--coverage and reliability curves under strong echo contamination.}
+  \label{fig:rc_rel}
+\end{figure}
+
+\subsection{Generalization to Held-Out and Adversarial Echoes, and Ablations}
+\input{\outdir/tables/heldout.tex}
+\input{\outdir/tables/ablations.tex}
+
+\subsection{Independence-Seeking Retrieval and Effective Witness Tracking}
+\input{\outdir/tables/ir.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.48\linewidth]{\outdir/figures/fig_ir_budget.pdf}
+  \includegraphics[width=0.44\linewidth]{\outdir/figures/fig_keff.pdf}
+  \caption{Left: Passage selection under fixed budget $B$. Right: Estimated $k_{\mathrm{eff}}$ vs. true independent origins.}
+  \label{fig:ir_keff}
+\end{figure}
+
+\subsection{Echo-Aware Generation and Natural-Echo Audit}
+\input{\outdir/tables/generation.tex}
+\input{\outdir/tables/natural_echo.tex}
+
+\section{Limitations and Threats to Validity}
+We analyze sensitivity to claim-extraction errors, adaptive paraphrasing attacks, benign consensus preservation, and label noise on naturally syndicated web documents.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
