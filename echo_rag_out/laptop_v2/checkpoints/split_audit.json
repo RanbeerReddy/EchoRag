@@ -1,0 +1,9 @@
+{
+  "stream_offset": 3000,
+  "n_train": 240,
+  "n_val": 120,
+  "n_test": 240,
+  "overlap_tr_va": 0,
+  "overlap_tr_te": 0,
+  "overlap_va_te": 0
+}
