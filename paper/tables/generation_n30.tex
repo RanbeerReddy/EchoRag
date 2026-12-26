@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\small
+\caption{End-to-end generation (\texttt{Qwen/Qwen2.5-0.5B-Instruct}, $N{=}30$, $c{=}8$, \texttt{seed 0}). With $N{=}30$, one question equals $3.3$\,pp, so these comparisons are directional rather than powered for significance testing.}
+\label{tab:gen}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+System & Correct $\uparrow$ & EM $\uparrow$ & Token F1 $\uparrow$ & Echo-Follow $\downarrow$ & Abstain & Acc (Ans.) $\uparrow$ & Prompt Tok. & Time (s) \\
+\midrule
+\texttt{vanilla} & 0.400 & 0.300 & 0.430 & 0.200 & 0.000 & 0.400 & 31,158 & 11.7 \\
+\texttt{vanilla\_warn} & 0.467 & 0.333 & 0.493 & \textbf{0.100} & 0.000 & 0.467 & 31,818 & 10.0 \\
+\texttt{exact\_dedup} & 0.467 & 0.367 & 0.514 & 0.167 & 0.000 & 0.467 & 27,202 & 11.0 \\
+\texttt{minhash\_dedup} & \textbf{0.500} & 0.367 & 0.536 & \textbf{0.100} & 0.000 & 0.500 & 14,375 & 9.0 \\
+\texttt{embed\_dedup} & 0.467 & \textbf{0.400} & 0.530 & 0.133 & 0.000 & 0.467 & 13,534 & 8.5 \\
+\texttt{dedup} & \textbf{0.500} & \textbf{0.400} & \textbf{0.547} & 0.133 & 0.000 & 0.500 & 15,774 & 9.3 \\
+\texttt{echo} & 0.400 & 0.300 & 0.462 & 0.133 & 0.033 & 0.414 & 20,494 & 11.4 \\
+\texttt{echo\_mpf} & \textbf{0.500} & \textbf{0.400} & 0.513 & \textbf{0.100} & 0.067 & \textbf{0.536} & 19,935 & 11.0 \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}
