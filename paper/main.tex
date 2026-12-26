@@ -1,98 +1,406 @@
-\documentclass[11pt]{article}
+\documentclass[10pt]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
 \usepackage{graphicx}
 \usepackage{hyperref}
-\usepackage[margin=1in]{geometry}
+\usepackage[margin=0.58in,top=0.55in,bottom=0.55in]{geometry}
 \usepackage{natbib}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{multicol}
+
+\setlength{\textfloatsep}{5pt plus 1.5pt minus 1.5pt}
+\setlength{\floatsep}{4.5pt plus 1.5pt minus 1.5pt}
+\setlength{\intextsep}{4.5pt plus 1.5pt minus 1.5pt}
+\setlength{\abovecaptionskip}{2pt}
+\setlength{\belowcaptionskip}{1.5pt}
+\setlength{\bibsep}{0.6pt}
+\emergencystretch=2em
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.88}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black
+}
 
 \newtheorem{proposition}{Proposition}
+\newtheorem{theorem}[proposition]{Theorem}
 
-% Point this macro to the desired profile output directory (smoke | laptop | full)
-\newcommand{\outdir}{../echo_rag_out/laptop}
+\newcommand{\fulldir}{../echo_rag_out/laptop_v2}
+\newcommand{\lightdir}{../echo_rag_out/lightweight_v2}
+\input{generated_macros.tex}
 
-\title{Counting Witnesses, Not Passages: Dependence-Aware Evidence Fusion and Independence-Seeking Retrieval for Retrieval-Augmented Generation}
-\author{ECHO-RAG Authors}
-\date{}
+\title{\textbf{ECHO-RAG: Learning Source Dependence from Synthetic Copies for\\Reliable Retrieval-Augmented Generation}\\[4pt]
+\large An Independent Technical Research Study}
+\author{ECHO-RAG Project (Independent Reproducible Study)\\
+\small Repository branch: \texttt{research/rigorous-echo-rag} \quad|\quad Confirmatory profile: \texttt{laptop\_v2} + lightweight \texttt{seed 0}: \texttt{lightweight\_v2}}
+\date{December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Retrieval-augmented generation (RAG) systems retrieve top-$k$ passages and implicitly treat them as $k$ independent pieces of evidence. On the web and in enterprise corpora, retrieved sets are routinely contaminated by syndicated wire stories, scraped mirrors, quotations, and re-indexed LLM paraphrases sharing a latent origin $o(i)$. Consequently, raw passage count $k$ overstates the effective number of independent witnesses $k_{\mathrm{eff}} \le k$, allowing a single widely echoed misconception to outvote multiple independent correct sources in both claim aggregators and LLM generators. We introduce \textbf{ECHO-RAG}, which (i) learns a claim-aware passage-dependence estimator $D_{ij} = \Pr[o(i)=o(j)\mid\phi_{ij}]$, (ii) converts $D$ into Kish-style soft, cluster-capped (\texttt{ECHO-cap}), and precision-projected (\texttt{ECHO-GLS}) effective weights, (iii) fuses reliability-scored claims into a temperature-calibrated posterior for selective answering, (iv) exposes independent support via an echo-aware evidence digest, and (v) performs submodular independence-seeking re-retrieval (\texttt{ECHO-IR}/\texttt{ECHO-DPP}) under a fixed passage budget. We further introduce \textbf{EchoBench}, a reproducible echo-injection and natural-echo audit protocol over real TriviaQA web contexts.
+Retrieval-augmented generation (RAG) systems routinely treat top-$k$ retrieved passages as $k$ independent witnesses. On the open web, syndicated wire stories, scraped mirrors, press-release rewrites, and paraphrased copies share latent origins, inflating apparent corroboration and confidence while leaving standard relevance metrics largely unaffected. Prior work formalizes provenance graphs and effective witness counts \citep{dong2009dependence,rahadi2026copies}, documents copy-counting biases in LLMs \citep{gao2026aggregators,naphade2026groupqa,liu2026record}, and evaluates lexical or structural news-duplication filters \citep{metales2026copies,zhou2026laundering}. We investigate two narrower questions: (1) whether a pairwise dependence estimator trained purely on synthetic copy derivations transfers across unseen obfuscation operators, real LLM paraphrases, and naturally syndicated news text, and (2) whether continuous, uncertainty-aware evidence aggregation improves RAG accuracy, calibration, and selective answering over matched hard deduplication and point-estimate Monte Carlo discounting.
+
+We present \textbf{ECHO-RAG v2}, combining a 17-feature claim- and provenance-aware pairwise estimator (adding masked writing skeletons, entity novelty, TF-IDF cosine, rare-token IDF overlap, numeric/quote agreement, and Platt probability calibration) with \textbf{Marginalized Provenance Fusion} (\texttt{ECHO-MPF}), which averages post-softmax claim posteriors over sampled Bernoulli dependence graphs rather than plugging expected weights into softmax. We prove that plug-in expected-weight fusion incurs a strict Jensen overconfidence gap under uncertain provenance (Theorem~\ref{thm:jensen}) and characterize smooth corroboration preservation (Proposition~\ref{prop:preservation}) and cluster-cap distortion bounds (Proposition~\ref{prop:cap_distortion}). Evaluating under a pre-registered protocol (\texttt{PROTOCOL.md}) on a strictly untouched 3-seed confirmatory split of TriviaQA (\texttt{rc.web}, \texttt{offset=3000}, $N_{\mathrm{train}}{=}\NqTrain$, $N_{\mathrm{val}}{=}\NqVal$, $N_{\mathrm{test}}{=}\NqTest$) with a \emph{truly clean} control (zero injected copies), 3 of 6 Holm--Bonferroni-adjusted primary tests are significant ($p_{\mathrm{Holm}} \le 0.010$): \texttt{ECHO-MPF} reduces selective-answering risk ($\mathrm{AURC}$) over both matched \texttt{Hard-dedup+NB} ($\Delta{=}\SigTwoDiff$) and plug-in \texttt{Rahadi-MC+NB} ($\Delta{=}\SigThreeDiff$), and \texttt{ECHO-GLS} beats the validation-tuned non-learned baseline \texttt{TFIDF-dedup+NB} on accuracy ($\Delta{=}{+}\SigFourDiff$). However, accuracy and Brier gains of \texttt{ECHO-GLS}/\texttt{ECHO-MPF} over matched \texttt{Hard-dedup+NB} are borderline non-significant after Holm correction ($p_{\mathrm{Holm}}{=}\SigOnePHolm$ and $\SigSixPHolm$). In separate single-seed (\texttt{seed 0}) shift experiments, simple \texttt{MinHash}/\texttt{TF-IDF} baselines \emph{outperform} learned fusion on \texttt{partial} and \texttt{template} rewrites, and \texttt{Embed-cos} exceeds \texttt{Learned (ECHO)} AUROC on real \texttt{Qwen2.5-0.5B-Instruct} paraphrases ($0.946$ vs.\ $0.937$), though \texttt{ECHO-MPF} retains the lowest \texttt{AURC} ($0.251$), Brier ($0.128$), and NLL ($0.386$). Uniform streaming of $1{,}000$ CC-News articles yields \textbf{0} cross-domain same-event labeled wire/byline pairs, leaving genuine synthetic-to-natural news transfer unmeasured at local compute scale. Every result below is traced directly to saved CSV/JSON artifacts with simulated, synthetic, and natural evidence kept strictly distinct.
 \end{abstract}
 
+% ====================================================================
 \section{Introduction}
-Standard RAG pipelines \citep{lewis2020rag} optimize relevance at retrieval time and aggregate passages via context concatenation or soft voting. However, relevant copies of a passage are themselves relevant, biasing top-$k$ lists toward \emph{echo chambers}. Existing self-reflective RAG frameworks \citep{asai2024selfrag,yan2024crag} evaluate passages individually, robustness studies focus on irrelevant distractors \citep{cuconasu2024power}, and diversity rerankers such as MMR \citep{carbonell1998mmr} are claim-blind and discard genuine independent corroboration. Drawing on survey-sampling effective sample size \citep{kish1965survey} and truth discovery with copy detection \citep{dong2009truth}, we propose \textbf{ECHO-RAG}.
+\label{sec:intro}
 
-\section{Problem Formulation and Theory}
-Let $\mathcal{P}=\{p_1,\dots,p_k\}$ be retrieved passages for question $x$, with latent origins $o(i)$, extracted claims $a_i \in \{1,\dots,K\}$, and estimated reliabilities $r_i \in (0,1)$. Let $\ell(r) = \log\frac{r(K-1)}{1-r}$.
+Retrieval-augmented generation (RAG) \citep{lewis2020rag} grounds large language models (LLMs) in external passages, yet standard pipelines score each retrieved passage independently against the query without modeling \emph{inter-document derivation}. When a single press release, wire dispatch, or erroneous claim is republished across $c$ domains, retrievers reward the dense cluster and downstream voting or generative aggregators mistake repetition for independent corroboration.
 
-\begin{proposition}[Equicorrelated Effective Witnesses]
-Let $X_1,\dots,X_n$ be unit-variance evidence signals with pairwise correlation $\rho$. Then $\operatorname{Var}(\bar{X}) = \frac{1+(n-1)\rho}{n}$, yielding effective sample size $n_{\mathrm{eff}} = \frac{n}{1+(n-1)\rho}$. With $D_{ij}=\rho$, Kish weights $w_i = (1+\sum_{j\neq i} D_{ij})^{-1}$ satisfy $\sum_i w_i = n_{\mathrm{eff}}$.
+Recent literature (2025--2026) documents this failure mode across synthetic sensing panels \citep{gao2026aggregators}, news reprints and continual learners \citep{metales2026copies}, deep-research agents \citep{zhou2026laundering}, graph agents \citep{wang2026graphecho}, knowledge-conflict settings \citep{schuster2026whose,naphade2026groupqa}, and supplied record partitions \citep{liu2026record}. Moreover, \citet{rahadi2026copies} establishes a conceptual agenda defining latent provenance DAGs, Effective Independent Evidence Count ($\mathrm{EIEC}$), Confidence Inflation Gap ($\mathrm{CIG}$), and metric blindness---explicitly positioned as a non-empirical position paper.
+
+Accordingly, \textbf{we do not claim provenance graphs, $\mathrm{EIEC}$, $\mathrm{CIG}$, or copy-discounting itself as original concepts.} Rather, this independent technical study audits exploratory v1 flaws, introduces a principled probabilistic aggregator (\texttt{ECHO-MPF}), and empirically tests six concrete research questions---reporting negative and null outcomes verbatim:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1.5pt]
+  \item \textbf{RQ1 (Synthetic-to-natural transfer):} Does a pairwise dependence estimator trained on synthetic copy rules generalize to naturally syndicated/rewritten news with explicit attribution removed? \emph{(Status: attempted at 1{,}000 CC-News articles; 0 labeled pairs found due to sampling sparsity, plus non-circular clean TriviaQA lexical audit.)}
+  \item \textbf{RQ2 (Continuous vs.\ discrete fusion):} Holding the learned dependence matrix $\mathbf{D}$, retrieval pool, and validation-tuned hyperparameters identical, do continuous/uncertainty-aware rules (\texttt{ECHO-GLS}, \texttt{ECHO-MPF}) beat matched \texttt{Hard-dedup+NB} and plug-in \texttt{Rahadi-MC+NB} on accuracy, calibration, selective risk ($\mathrm{AURC}$), and $\mathrm{CIG}$?
+  \item \textbf{RQ3 (Clean-control preservation):} Under a \emph{truly clean} control (zero synthetic copies), does dependence correction avoid degrading accuracy?
+  \item \textbf{RQ4 (Operator distribution shift):} How do detectors and fusion methods behave across exact, template, partial splice, 3-hop chain, summary, held-out, adversarial, and real LLM-paraphrase operators?
+  \item \textbf{RQ5 (End-to-end generator RAG):} On a local 0.5B-parameter open-weight generator (\texttt{Qwen2.5-0.5B-Instruct}), do ECHO-clustered and uncertainty-aware digests improve answer quality and echo-following over \texttt{vanilla}, instruction warnings, and simple dedup?
+  \item \textbf{RQ6 (Fixed-budget selection \& efficiency):} How do dependence-aware selectors (plus approximate \texttt{BasisDPP-RAG}) trade off accuracy vs.\ budget, and what is the CPU/VRAM overhead of \texttt{ECHO-MPF}?
+\end{enumerate}
+
+\paragraph{Concrete Contributions.}
+\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt]
+  \item \textbf{Marginalized Provenance Fusion (\texttt{ECHO-MPF}) and analysis:} Bayesian model averaging over sampled Bernoulli dependence graphs eliminating plug-in Jensen overconfidence (Theorem~\ref{thm:jensen}), alongside smooth corroboration preservation (Proposition~\ref{prop:preservation}) and cluster-cap distortion bounds (Proposition~\ref{prop:cap_distortion}).
+  \item \textbf{De-confounded, pre-registered v2 benchmark:} Fixes six exploratory v1 defects (contaminated \texttt{clean} split, pseudoreplicated multi-seed bootstrap, missing Holm correction, circular natural audit, absent LLM paraphrases, untuned baselines) on an untouched TriviaQA split (\texttt{offset=3000}) with split-scoped wrong-answer banks and validation-only tuning.
+  \item \textbf{Transparent empirical evidence and negative findings:} Clearly separates simulated (\texttt{E0}), 3-seed confirmatory synthetic-injection (\texttt{E1--E4}), single-seed shift/LLM/IR/generation/efficiency (\texttt{E5, E7--E9, E10-lex}), and unexecuted/sparse items (\texttt{NatProv-Bench} 0 pairs, skipped \texttt{E6\_light}/\texttt{E11}).
+  \item \textbf{Fully reproducible artifacts and optional cloud notebook:} Releases source code, automated tests, frozen configs, text-orthogonal CC-News builder plus blank \texttt{NatProv-Human200} annotation tooling, LaTeX asset generators, and an unexecuted optional Colab notebook (\texttt{ECHO\_RAG\_Complete\_Research.ipynb}) for larger-scale A100/T4 runs.
+\end{itemize}
+
+% ====================================================================
+\section{Related Work and Verified Literature Matrix}
+\label{sec:related}
+
+Database truth-discovery work established that copying breaks majority voting and proposed Bayesian copy detection via shared rare false values \citep{dong2009dependence,dong2009truth}. Survey sampling defines the effective sample size formalism \citep{kish1965survey}, recently applied to correlated LLM judges \citep{kohli2026nine} and consensus truthfulness \citep{denisovblanch2026consensus}. In RAG, related lines study knowledge conflicts \citep{xie2024adaptive,cattan2025dragged,wang2025madamrag,wang2026conflictrag}, retrieval noise and poisoning \citep{cuconasu2024power,quan2026ragsentinel}, diversity reranking \citep{carbonell1998mmr}, and chunk deduplication for efficiency \citep{schelpe2026byteexact,lehuy2026cacd,ross2026redundancy}. Table~\ref{tab:lit_matrix} summarizes primary-source verified prior work.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Verified literature comparison matrix. Status distinguishes peer-reviewed publications, preprints, and non-empirical position papers. Every cited record was opened directly from primary arXiv, ACL Anthology, PVLDB, or Zenodo sources. BasisDPP-RAG (OpenReview \texttt{abw1AA4w6X}) returned HTTP 403 and is included only as a labeled approximate baseline in \S\ref{sec:results_ext}.}
+\label{tab:lit_matrix}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} >{\centering\arraybackslash}p{1.65cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Work} & \textbf{Status} & \textbf{What it establishes / proposes} & \textbf{Difference / gap addressed here} \\
+\midrule
+\citet{dong2009dependence} (PVLDB) & Peer-rev. & Bayesian copy detection using shared rare errors for structured truth discovery (dynamic in \citealt{dong2009truth}). & Structured relational tuples with explicit source IDs; no unstructured claim extraction or RAG fusion. \\
+\citet{rahadi2026copies} (Zenodo) & Position (no exps.) & Provenance DAG, $\mathrm{EIEC}$, $\mathrm{CIG}$, metric blindness, replication attacks, benchmark \& MC-discounting blueprint. & Explicitly no empirical experiments; we run controlled/real-text evals and compare plug-in MC vs.\ \texttt{ECHO-MPF}. \\
+\citet{gao2026aggregators} (\texttt{2612.15557}) & Preprint & Synthetic sensing audit (3 LLMs) with exact Bayes oracle; restatements inflate belief; ``state once'' fix works. & Assumes honest source labels (no copy discovery); lists real retrieval pipelines as open future work. \\
+\citet{metales2026copies} (\texttt{2611.09203}) & Preprint & 200k CC-News MinHash analysis ($18.9\%$ cross-outlet links); entity-novelty detector ($17\%$ recall on natural derivatives). & Evaluates LLM judges/continual learning with inserted claims, not open-domain QA RAG or learned continuous weighting. \\
+\citet{zhou2026laundering} (EMNLP) & Peer-rev. & Paraphrased laundering sandbox; masked-skeleton gate ($0.949$ P / $0.359$ R on natural news; $0.077$ R adaptive). & Natural-news eval is classification only (static hard gate); we compare against continuous/BMA fusion. \\
+\citet{liu2026record} (\texttt{2609.08698}) & Preprint & Given a \emph{supplied} partition, analyzes invariant group-content states and split/merge errors (104k trials). & Assumes supplied grouping keys; does not learn pairwise dependence from synthetic echoes or run GLS/MPF. \\
+\citet{wang2026graphecho} (\texttt{2609.17695}) & Preprint & GraphEcho: structural redundancy in graph-exploring agents; PAPT cuts revisits but drops SciFact accuracy. & Graph traversal policy rather than pairwise copy estimation or calibrated evidence fusion. \\
+\citet{schuster2026whose} (ACL) & Peer-rev. & Repetition reverses institutional source preferences across 13 open-weight LLMs; mitigation cuts bias up to $79.2\%$. & Source-type credibility priors, not inter-document copying or latent provenance estimation. \\
+\citet{naphade2026groupqa} (Findings ACL) & Peer-rev. & GroupQA: paraphrased arguments can outweigh independent support; primacy bias and unfaithful explanations. & Diagnostic stance benchmark; no copy detectors or dependence-aware aggregators. \\
+\citet{ross2026redundancy} (\texttt{2608.13956}) & Preprint & FictionalQA: exact duplicates/paraphrases add little QA gain; diverse genres boost accuracy $+17\text{--}47\%$. & Benign QA diversity study; no misinformation/echo voting or copy-detection evaluation. \\
+\citet{schelpe2026byteexact} (\texttt{2605.09611}) & Preprint & Byte-exact chunk dedup across BeIR/enterprise/chat RAG for compute savings without quality loss. & Exact bytes only; no near-duplicate/paraphrase detection or epistemic conflict setting. \\
+\citet{lehuy2026cacd} (\texttt{2607.24332}) & Preprint & Cross-attention calibrated chunk dedup on SQuAD 1.1 to shrink vector indices. & Chunk-boundary redundancy for index efficiency, not cross-source copying or confidence calibration. \\
+\citet{kohli2026nine} (\texttt{2605.29800}) & Preprint & Kish $n_{\mathrm{eff}}$ shows 9 frontier LLM judges provide $\approx 2$ effective votes due to correlated errors. & Correlated \emph{judge} errors rather than copied \emph{retrieved documents}. \\
+\citet{wang2025madamrag} (COLM) & Peer-rev. & RAMDocs dataset (MIT) combining ambiguity, misinfo, noise + MADAM-RAG multi-agent debate. & Multi-agent debate; does not model copied origins or effective witness counts. \\
+\citet{quan2026ragsentinel} (EMNLP) & Accepted & Surrogate-encoder geometric consensus defense for RAG poisoning under honest-majority assumption. & Heavy echoing breaks the honest-majority assumption required by outlier consensus. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+% ====================================================================
+\section{Problem Formulation and Mathematical Foundations}
+\label{sec:theory}
+
+Let $q$ be a query and $\mathcal{P}=\{p_1,\dots,p_k\}$ the top-$k$ retrieved passages from a candidate pool of size $M$. Each passage $p_i$ carries an extracted canonical claim $a_i \in \{1,\dots,K\} \cup \{\bot\}$ ($\bot$ = abstention), estimated reliability $r_i \in (0,1)$, and latent origin $o(i) \in \mathcal{O}$. Under uniform wrong-answer prior, the single-witness log-likelihood ratio is $\ell(r_i) = \log\frac{r_i(K-1)}{1-r_i}$, giving unnormalized claim logit $z_c(\mathbf{w}) = \sum_{i:a_i=c} w_i\,\ell(r_i)$ augmented with a zero reference logit ($z_0=0$) so isolated single-claim clusters stay calibrated rather than saturating at $1.0$. We measure \textbf{Confidence Inflation Gap} \citep{rahadi2026copies} relative to the true origin-collapsed counterfactual $\mathcal{P}^{\downarrow}$ (highest-relevance representative per latent origin):
+\begin{equation}
+  \mathrm{CIG}(q) = c(a \mid q, \mathcal{P}) - c(a \mid q, \mathcal{P}^{\downarrow}),
+\end{equation}
+reporting $\mathrm{CIG}_{\mathrm{wrong}}$ on incorrect predictions alongside overall calibration ($\mathrm{ECE}$, Brier, NLL) and selective-answering risk ($\mathrm{AURC}$).
+
+\begin{proposition}[Equicorrelated Effective Witnesses \citep{kish1965survey}]
+\label{prop:kish}
+For unit-variance signals $X_1,\dots,X_n$ with pairwise correlation $\rho \in [0,1]$, $\operatorname{Var}(\bar{X}) = \frac{1+(n-1)\rho}{n}$ and $n_{\mathrm{eff}} = \frac{n}{1+(n-1)\rho}$. Setting $D_{ij}=\rho$ ($i\neq j$), both Kish weights $w_i^{\mathrm{soft}} = (1+\sum_{j\neq i}D_{ij})^{-1}$ and exact GLS weights $w^{\mathrm{GLS}}=\Sigma^{-1}\mathbf{1}$ ($\rho<1$) satisfy $\sum_i w_i = n_{\mathrm{eff}}$.
 \end{proposition}
 
-\begin{proposition}[Echo Overconfidence of Naive Fusion]
-Suppose $c$ exact copies of one wrong origin (reliability $r_w$) compete with $m$ independent correct origins (reliability $r_g$). Naive log-likelihood-ratio fusion selects the wrong claim iff $c\,\ell(r_w) > m\,\ell(r_g)$, whereas exact origin-aware weighting reduces $c$ to $1$.
+\begin{proposition}[Echo Overconfidence Flip Threshold]
+\label{prop:flip}
+If $c$ exact copies of a wrong origin (reliability $r_w$) compete with $m$ independent correct origins ($r_g$), naive LLR fusion ($w_i\equiv 1$) flips to the wrong claim iff $c\,\ell(r_w) > m\,\ell(r_g)$, while exact origin-aware weighting ($w_i=1/c$ on copies, $1$ otherwise) reduces the left-hand side to $\ell(r_w)$, independent of $c$.
 \end{proposition}
 
-\begin{proposition}[Cluster-Cap Bound]
-Under \texttt{ECHO-cap}, $w_i^{\mathrm{cap}} = \min\!\big(w_i, 1/|C(i)|\big)$ where $C(i)$ is the dependency component of $i$, every dependency cluster contributes total weight $\sum_{i \in C} w_i^{\mathrm{cap}} \le 1$ regardless of cluster size or residual off-diagonal estimation noise.
+\begin{proposition}[Smooth Corroboration Preservation vs.\ Hard Dedup]
+\label{prop:preservation}
+Consider $m$ independent agreeing sources scored with constant false-positive dependence $D_{ij}=\alpha\in(0,1)$. Kish weighting retains $m_{\mathrm{soft}}=\frac{m}{1+(m-1)\alpha}$, degrading smoothly in $\alpha$. Under independent Bernoulli edges $G(m,\alpha)$, expected connected-component retention exceeds $m_{\mathrm{soft}}$ for small $\alpha$ (sparse false edges) but drops \emph{more steeply} as $\alpha$ crosses the connectivity regime ($\alpha \gtrsim 1/(m-1)$), overtaking Kish below $m_{\mathrm{soft}}$ (numerically at $m{=}4$: $3.709 > 3.478$ at $\alpha{=}0.05$; $2.087 > 1.951$ at $\alpha{=}0.35$; $1.529 < 1.600$ at $\alpha{=}0.50$).
 \end{proposition}
 
-\section{ECHO-RAG Architecture}
-ECHO-RAG computes pairwise features $\phi_{ij}$ (embedding cosine, word-shingle Jaccard and containment, 64-perm MinHash, longest contiguous common span, same-domain, same-claim, length ratio, both-claim) and predicts $D_{ij} \in [0,1]$ via a learned classifier trained on synthetic echo injection. Passage reliabilities $r_i$ are estimated strictly on natural passages via question-split domain priors and extractor confidence. Claim logits $z_c = \sum_i w_i \mathbb{I}[a_i=c]\ell(r_i)$ are temperature-scaled \citep{guo2017calibration} on held-out validation data for selective answering \citep{geifman2017selective}. For uncertain stage-1 posteriors ($\max_c \pi_c < \tau$), \texttt{ECHO-DPP} selects remaining passages maximizing relevance plus marginal log-determinant independence gain $\log\det(\Sigma_{S\cup\{i\}}) - \log\det(\Sigma_S)$. Finally, the generator receives one representative per cluster alongside an echo-aware evidence digest.
+\begin{theorem}[Jensen Overconfidence of Plug-In Provenance Weighting]
+\label{thm:jensen}
+Let latent copy graphs follow $G \sim q(\cdot\mid\mathbf{D})$ with exact within-cluster inverse weights $w_i(G)=|C_G(i)|^{-1}$, and let $Z(G)=T\sum_{i:a_i=c} w_i(G)\,\ell(r_i)>0$. Define plug-in expected-weight aggregation $\pi_{\mathrm{plug}}(c)=\sigma(\mathbb{E}_G[Z(G)])$ (analogous to \citealt{rahadi2026copies}'s $\bar{w}_i=\mathbb{E}_G[|C_G(i)|^{-1}]$) and \textbf{Marginalized Provenance Fusion} $\pi_{\mathrm{MPF}}(c)=\mathbb{E}_G[\sigma(Z(G))]$. By strict concavity of $\sigma(z)$ on $(0,\infty)$, Jensen's inequality gives
+\begin{equation}
+  \pi_{\mathrm{MPF}}(c) \;\le\; \pi_{\mathrm{plug}}(c),
+\end{equation}
+strictly whenever $\operatorname{Var}_G(Z(G))>0$. Moreover, if outcomes follow $\Pr(y{=}1\mid G)=\sigma(Z(G))$, then $\pi_{\mathrm{MPF}}$ achieves zero expected calibration error and strictly lower Brier score than $\pi_{\mathrm{plug}}$ by $\mathbb{E}[(\pi_{\mathrm{plug}}-\pi_{\mathrm{MPF}})^2]>0$.
+\end{theorem}
 
-\section{Experiments}
-All tables and figures below are automatically populated from \texttt{\outdir}.
-
-\subsection{Controlled Simulation (EchoSim)}
-\input{\outdir/tables/echosim_main.tex}
-
-\subsection{EchoBench Main Results, Calibration, and Significance}
-\input{\outdir/tables/main_acc.tex}
-\input{\outdir/tables/main_ECE.tex}
-\input{\outdir/tables/main_AURC.tex}
-\input{\outdir/tables/significance.tex}
+\begin{proposition}[Cluster-Cap Distortion Bound]
+\label{prop:cap_distortion}
+Let $C$ be a same-origin cluster of size $m$ with residual off-diagonal estimation noise $\eta\in[0,1)$ so $D_{ij}\ge 1-\eta$. Kish weighting allows $\sum_{i\in C} w_i^{\mathrm{soft}} = \frac{m}{1+(m-1)(1-\eta)} > 1$ for any $\eta>0$ (approaching $1/\eta$ as $m\to\infty$), whereas \texttt{ECHO-cap} ($w_i^{\mathrm{cap}}=\min(w_i^{\mathrm{soft}}, 1/|C(i)|)$) guarantees $\sum_{i\in C} w_i^{\mathrm{cap}} \le 1$ identically.
+\end{proposition}
+\noindent Complete proofs appear in Appendix~\ref{app:proofs}. Figure~\ref{fig:jensen} verifies Theorem~\ref{thm:jensen} numerically ($n{=}5, \ell{=}1.6$): at maximal uncertainty $p{=}0.5$, exact Bayes is $\ThmFourFiveTrue$, \texttt{ECHO-MPF} yields $\ThmFourFiveMPF$ ($\mathrm{ECE}{=}\ThmFourFiveECEMPF$), and plug-in \texttt{Rahadi-MC} yields $\ThmFourFivePlugin$ ($\mathrm{ECE}{=}\ThmFourFiveECEPlugin$, Jensen gap $+\ThmFourFiveGap$).
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.82\linewidth]{\outdir/figures/fig_accuracy_vs_echo.pdf}
-  \caption{Accuracy across echo contamination conditions on EchoBench.}
+  \includegraphics[width=0.46\linewidth]{\fulldir/figures/fig_jensen_gap.pdf}
+  \caption{Numerical verification of Theorem~\ref{thm:jensen} ($n{=}5$, $\ell{=}1.6$, \texttt{e0\_thm4\_jensen\_gap.csv}): plug-in $\mathbb{E}[w]$ exhibits positive Jensen overconfidence for $p\in(0,1)$, whereas Bayesian model averaging (\texttt{ECHO-MPF}) tracks exact Bayes.}
+  \label{fig:jensen}
+\end{figure}
+
+% ====================================================================
+\section{ECHO-RAG v2 Architecture}
+\label{sec:method}
+
+Figure~\ref{fig:arch} diagrams the pipeline, and Figure~\ref{fig:dag} contrasts raw passage counting against latent origin accounting. Given top-$M$ retrieved passages, \texttt{deepset/roberta-base-squad2} extracts canonical answer spans, and empirical-Bayes domain priors plus reader confidence (fit strictly on natural passages split by \texttt{qid}) supply reliability estimates $r_i\in(0,1)$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.86\linewidth]{\fulldir/figures/fig_architecture.pdf}
+  \caption{ECHO-RAG v2 architecture separating retrieval, 17-feature pairwise estimation, Platt calibration, uncertainty-aware evidence fusion (\texttt{ECHO-MPF}/\texttt{ECHO-GLS}), selective abstention, and echo-aware generation.}
+  \label{fig:arch}
+\end{figure*}
+
+\paragraph{17-Feature Pairwise Estimator.}
+Expanding v1's 9 features, we compute symmetric pairwise features $\phi_{ij}$ across five families: (1)~\emph{Semantic (1):} dense cosine (\texttt{all-MiniLM-L6-v2}); (2)~\emph{Lexical (5):} 3-shingle Jaccard, containment, 64-perm MinHash, longest contiguous word span, and pool TF-IDF (1--2 gram) cosine; (3)~\emph{Structural (1):} masked writing-skeleton 4-gram Jaccard \citep{zhou2026laundering}; (4)~\emph{Entity \& rare-detail (5):} proper-noun/numeric Jaccard, symmetric entity novelty \citep{metales2026copies}, numeric Jaccard, pool-IDF rare-token overlap (proxying \citealt{dong2009dependence}), and quoted-span Jaccard; and (5)~\emph{Meta \& claim (5):} \texttt{same\_domain}, \texttt{same\_claim}, length ratio, \texttt{both\_claim}, and \texttt{wire\_cue\_both}. Because synthetic echoes use synthetic \texttt{agg*.example.net} domains, the \texttt{content\_transfer} feature subset excludes \texttt{same\_domain}, \texttt{wire\_cue\_both}, \texttt{same\_claim}, and \texttt{both\_claim} to prevent shortcut reliance on cross-corpus transfer. Edge probabilities $D_{ij}$ use Platt temperature calibration fit strictly on validation pools.
+
+\paragraph{Evidence Fusion and Complexity.}
+Alongside discrete deduplication baselines, we evaluate: \textbf{\texttt{ECHO}} ($w_i=(1+\sum_{j\neq i}D_{ij})^{-1}$), \textbf{\texttt{ECHO-cap}} ($\min(w_i, 1/|C(i)|)$), \textbf{\texttt{ECHO-GLS}} / \textbf{\texttt{ECHO-GLS-unc}} (box-constrained NN-GLS $\min_{w\in[0,1]^M}\tfrac{1}{2}w^\top\Sigma_{\mathrm{psd}}w-\mathbf{1}^\top w$ with eigenvalue floor $\lambda$, plus edge-variance ridge $\alpha\,\overline{D_{ij}(1-D_{ij})}$ for \texttt{-unc}), and \textbf{\texttt{ECHO-MPF}} (averaging $\operatorname{softmax}(T z^{(s)},0)$ across $S$ Bernoulli graphs $G^{(s)}\sim\operatorname{Bern}(\mathbf{D})$ sampled with pure-Python union-find, reporting $\hat{k}_{\mathrm{eff}}\pm\hat{\sigma}_k$). Per-query complexity is $O(M^2 L)$ feature extraction, $O(M^3)$ eigendecomposition (\texttt{GLS}), and $O(S M^2)$ union-find sampling (\texttt{MPF}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.64\linewidth]{\fulldir/figures/fig_provenance_dag.pdf}
+  \caption{Raw passage counting vs.\ latent origin provenance accounting.}
+  \label{fig:dag}
+\end{figure}
+
+% ====================================================================
+\section{Experimental Protocol and Evidence Provenance}
+\label{sec:protocol}
+
+Before running confirmatory profile \texttt{laptop\_v2}, we committed \texttt{PROTOCOL.md} enumerating hypotheses, metrics, splits, tuning, and Holm--Bonferroni tests. Previously inspected v1 outputs (\texttt{echo\_rag\_out/laptop/}, TriviaQA validation $[0{:}3000]$) remain preserved solely as \textbf{exploratory} because their \texttt{clean} split accidentally injected background copies (\texttt{bg\_copy\_rate=0.5}), their bootstrap pseudoreplicated 3 seeds as independent observations, and their natural-echo audit stratified by the model's own predictions.
+
+Table~\ref{tab:exp_provenance} explicitly distinguishes \emph{simulated}, \emph{confirmatory 3-seed synthetic-injection}, \emph{single-seed lightweight}, \emph{natural-corpus}, and \emph{budget-skipped} experiments. All local work ran on an \texttt{NVIDIA GeForce RTX 3050 Laptop GPU} (4\,GB VRAM); after halting an overly slow multi-hour v2 continuation, the lightweight completion stage respected a strict \textbf{30-minute} cap ($24.24 + 4.55 = 28.79$\,min executed). Full and lightweight outputs occupy separate directories (\texttt{laptop\_v2/} vs.\ \texttt{lightweight\_v2/}) and are never combined into a single average.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Complete experimental provenance matrix. No simulated, synthetic, single-seed, or exploratory results are mixed together. \texttt{laptop\_v2} and \texttt{lightweight\_v2} live in separate output directories.}
+\label{tab:exp_provenance}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{1.6cm}}
+\toprule
+\textbf{Experiment} & \textbf{Evidence Type} & \textbf{Dataset / Scale} & \textbf{Key Design Details} & \textbf{Status} \\
+\midrule
+\texttt{E0} (Props.\ 1--5 + \texttt{EchoSim}) & Simulated (no real text) & MC $200$k trials; $N_{\mathrm{test}}{=}5{,}000$ & Exact analytical verification + synthetic origin-graph fusion benchmark (\texttt{laptop\_v2}). & Done \\
+\texttt{E1--E4} (\texttt{EchoBench v2}) & Synthetic injection on real web text & TriviaQA \texttt{rc.web}, \texttt{off=3000}; $N_{\mathrm{test}}{=}240$ (236 paired), 3 seeds & Truly \texttt{clean} control ($0$ copies), $c{\in}\{0,3,8\}$, 19 methods, val-only tuning, cluster bootstrap + Holm ($m{=}6$). & Done (3-seed) \\
+\texttt{E5} (Shift + LLM para) & Synthetic + 1 real LLM copy & 8 regimes ($N{\approx}231\text{--}237$) + \texttt{llm\_para\_n30} ($N{=}28$) & \texttt{Qwen2.5-0.5B-Instruct} paraphrases reused in \texttt{lightweight\_v2}; single seed (\texttt{seed 0}). & Done (\texttt{s0}) \\
+\texttt{E7} (Fixed-budget IR) & Synthetic injection & TriviaQA \texttt{c=8}, $B{\in}\{4,6,8\}$ & Includes \texttt{mmr\_cos/dep}, \texttt{ECHO-IR/DPP}, approx.\ \texttt{BasisDPP-RAG}. & Done (\texttt{s0}) \\
+\texttt{E8} (Generation) & End-to-end LLM RAG & \texttt{Qwen2.5-0.5B-Instruct}, $N{=}30$, $c{=}8$ & 8 prompt strategies matched on pools; directional (1 q $=3.3$\,pp). & Done (\texttt{s0}) \\
+\texttt{E9} (Efficiency) & Systems benchmark & $M{\in}\{8,12,16,24\}$, $k{=}8$ & CPU latency, peak VRAM, $\hat{k}_{\mathrm{eff}}$ tracking error. & Done (\texttt{s0}) \\
+\texttt{E10-lex} (Clean audit) & Non-circular real web & Truly \texttt{clean} TriviaQA ($N{=}240$) & Stratified by raw cross-domain 3-shingle Jaccard $\ge 0.25$ ($49/240$). & Done (\texttt{s0}) \\
+\texttt{NatProv-Bench} & Natural metadata silver & 1{,}000 streamed CC-News ($737$ EN) & Attribution-stripped same-event wire/byline pairs; blank \texttt{Human200} kit. & \textbf{0 pairs} \\
+\texttt{E6\_light}, \texttt{E11} & Ablations / cross-dataset & HotpotQA 50, RAMDocs 50 & Deferred when 28.79/30\,min lightweight budget cap approached. & Skipped (budget) \\
+Exploratory v1 & Historical archive & \texttt{echo\_rag\_out/laptop/}, \texttt{off=0} & Contaminated \texttt{clean} split; preserved untouched, excluded from claims. & Archived \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\paragraph{Split Isolation and Frozen Hyperparameters.}
+In \texttt{laptop\_v2/checkpoints/split\_audit.json}, \texttt{offset=3000} yields $N_{\mathrm{train}}{=}\NqTrain$, $N_{\mathrm{val}}{=}\NqVal$, and $N_{\mathrm{test}}{=}\NqTest$ with zero cross-split question overlap (\texttt{overlap\_tr\_va=0}, \texttt{overlap\_tr\_te=0}, \texttt{overlap\_va\_te=0}) and split-scoped wrong-answer banks. Validation-only tuning froze (\texttt{config\_frozen.json}): thresholds \texttt{learned=}\FrozenThrLearned, \texttt{tfidf=}\FrozenThrTFIDF, \texttt{minhash=}\FrozenThrMinHash, \texttt{minhash5=0.10}, \texttt{embed=}\FrozenThrEmbed, \texttt{skeleton=}\FrozenThrSkel, \texttt{entity\_novelty=}\FrozenThrENov; ridge \texttt{gls\_reg=}\FrozenRegGLS; \texttt{mmr\_lam=}\FrozenMMRLam; and best validation non-learned baseline \texttt{\BestNLVal}.
+
+\paragraph{Statistical Testing.}
+Independent clusters are questions (\texttt{qid}). All 3 seeds are averaged per question prior to resampling, removing v1 pseudoreplication. We run two-sided paired cluster bootstrap ($B{=}5{,}000$, 95\% percentile CI), paired Wilcoxon signed-rank, exact McNemar (\texttt{seed 0}), Cohen's $d_z$, empirical 80\%-power MDE (\texttt{seed 0}), and Holm--Bonferroni correction across the pre-registered $m{=}6$ primary family.
+
+% ====================================================================
+\section{Empirical Results}
+\label{sec:results}
+
+\subsection{Theory Verification and Controlled Simulation (\texttt{E0}, Simulated)}
+Monte Carlo verification (\texttt{e0\_prop1\_mc.csv}, 200{,}000 trials, $n{=}8$) matches Proposition~\ref{prop:kish} to four decimals (e.g., $\rho{=}0.5$: MC $1.7708$, analytical/ECHO/GLS $1.7778$). Proposition~\ref{prop:flip} confirms naive fusion flips starting at $c{=}4$ copies while exact origin-aware fusion remains invariant. Proposition~\ref{prop:preservation} (\texttt{e0\_prop3\_preservation.csv}, $m{=}4$) confirms hard-component retention exceeds Kish for $\alpha \le 0.35$ ($3.709 > 3.478$ at $0.05$; $2.087 > 1.951$ at $0.35$) and drops below it at $\alpha{=}0.50$ ($1.529 < 1.600$). Proposition~\ref{prop:cap_distortion} (\texttt{e0\_prop5\_cap\_distortion.csv}, $m{=}6$) confirms \texttt{ECHO-cap} holds $\sum w \le 1$ identically while Kish drifts to $1.200$ ($\eta{=}0.20$) and $1.412$ ($\eta{=}0.35$). Table~\ref{tab:echosim} shows that on \textbf{EchoSim} ($N_{\mathrm{test}}{=}5{,}000$), \texttt{Rahadi-MC+NB} and \texttt{ECHO-MPF} tie for top non-oracle accuracy ($\SimMPFAcc$ vs.\ \texttt{Naive-Bayes} $\SimNBAcc$ and \texttt{Hard-dedup+NB} $\SimDedupAcc$), with \texttt{Rahadi-MC+NB} achieving the lowest $\mathrm{AURC}$ ($\SimRahadiAURC$) and \texttt{ECHO-MPF} slightly higher ECE ($\SimMPFECE$) under EchoSim's calibration temperature grid.
+
+\input{tables/echosim_main.tex}
+
+\subsection{Confirmatory 3-Seed \textbf{EchoBench v2} (\texttt{E1--E4})}
+Table~\ref{tab:main_combined} and Figures~\ref{fig:acc_echo}--\ref{fig:rc_rel} present the untouched 3-seed confirmatory results. Because \texttt{clean} now injects \textbf{zero} synthetic copies, every method has std $=0.000$ across seeds on \texttt{clean}; \texttt{Naive-Bayes} gets $\NBCleanAcc$, \texttt{Hard-dedup+NB} $\HDCleanAcc$, \texttt{ECHO-GLS} $\GLSCleanAcc$, and \texttt{ECHO-MPF} $\MPFCleanAcc$. Under heavy wrong-claim amplification ($c{=}8$), Table~\ref{tab:ret_blind} shows \emph{retrieval blindness}: Recall@$k$ falls from $\RbCleanRecall$ to $\RbMaxRecall$ and distinct origins fall from $\RbCleanDist$ to $\RbMaxDist$ even while MRR@$k$ stays $0.725$. Downstream, \texttt{Naive-Bayes} collapses to $\NBMaxAcc$ ($\mathrm{AURC}{=}\NBMaxAURC$), whereas learned continuous/probabilistic aggregators achieve $\GLSMaxAcc$ (\texttt{ECHO-GLS}), $\GLSUncMaxAcc$ (\texttt{ECHO-GLS-unc}), $\RMCMaxAcc$ (\texttt{Rahadi-MC+NB}), and $\MPFMaxAcc$ (\texttt{ECHO-MPF}, achieving best non-oracle $\mathrm{AURC}{=}\MPFMaxAURC$, $\mathrm{Brier}{=}\MPFMaxBrier$, and $\mathrm{ECE}{=}\MPFMaxECE$). Notice $\mathrm{CIG}_{\mathrm{wrong}}$ drops near zero for all tuned deduplication and ECHO methods ($-0.009$ to $+0.007$ vs.\ $+0.010$ for \texttt{Naive-Bayes} and $+0.044\text{--}0.046$ at $c{=}0,3$).
+
+\input{tables/main_combined.tex}
+\input{tables/retrieval_blindness.tex}
+\input{tables/significance.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.49\linewidth]{\fulldir/figures/fig_accuracy_vs_echo.pdf}\hfill
+  \includegraphics[width=0.47\linewidth]{\fulldir/figures/fig_cig_vs_echo.pdf}
+  \caption{Left: Accuracy across truly \texttt{clean} ($0$ copies), \texttt{c=0}, and targeted amplification (\texttt{c=3,8}), 3-seed mean$\pm$std. Right: Confidence Inflation Gap on incorrect answers ($\mathrm{CIG}_{\mathrm{wrong}}$, ideal $=0$). Both from \texttt{laptop\_v2}.}
   \label{fig:acc_echo}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=0.95\linewidth]{\outdir/figures/fig_risk_coverage_reliability.pdf}
-  \caption{Risk--coverage and reliability curves under strong echo contamination.}
+  \includegraphics[width=0.52\linewidth]{\fulldir/figures/fig_risk_coverage_reliability.pdf}\hfill
+  \includegraphics[width=0.45\linewidth]{\fulldir/figures/fig_forest_significance.pdf}
+  \caption{Left: Risk--coverage and reliability diagrams ($c{=}8$, \texttt{laptop\_v2}). Right: Pre-registered primary comparisons ($m{=}6$, 95\% question-level cluster-bootstrap CIs; green $=$ Holm $p{<}0.05$).}
   \label{fig:rc_rel}
-\end{figure}
+\end{figure*}
 
-\subsection{Generalization to Held-Out and Adversarial Echoes, and Ablations}
-\input{\outdir/tables/heldout.tex}
-\input{\outdir/tables/ablations.tex}
+\paragraph{Significant vs.\ Non-Significant Primary Outcomes.}
+Table~\ref{tab:sig} and Figure~\ref{fig:rc_rel} (right) summarize all six Holm--Bonferroni-adjusted tests:
+\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt]
+  \item \textbf{Significant (3/6, $p_{\mathrm{Holm}}{<}0.05$):} (1)~\texttt{ECHO-MPF} vs.\ matched \texttt{Hard-dedup+NB} on $c{=}8$ AURC ($\Delta{=}\SigTwoDiff$, 95\% CI $[\SigTwoLo, \SigTwoHi]$, $p_{\mathrm{Holm}}{=}\SigTwoPHolm$; note paired cluster-bootstrap pools seed-averaged question scores, yielding $-0.0185$ vs.\ $-0.021$ difference of per-seed table means); (2)~\texttt{ECHO-MPF} vs.\ plug-in \texttt{Rahadi-MC+NB} on $c{=}8$ AURC ($\Delta{=}\SigThreeDiff$, CI $[\SigThreeLo, \SigThreeHi]$, $p_{\mathrm{Holm}}{=}\SigThreePHolm$ --- a small, statistically consistent advantage confirming Theorem~\ref{thm:jensen}); and (3)~\texttt{ECHO-GLS} vs.\ val-selected \texttt{TFIDF-dedup+NB} on $c{=}8$ accuracy ($\Delta{=}{+}\SigFourDiff$, CI $[\SigFourLo, \SigFourHi]$, $d_z{=}\SigFourDz$, $p_{\mathrm{Holm}}{=}\SigFourPHolm$).
+  \item \textbf{Borderline / Non-significant after Holm (2/6):} (4)~\texttt{ECHO-GLS} vs.\ matched \texttt{Hard-dedup+NB} on $c{=}8$ accuracy ($\Delta{=}{+}\SigOneDiff$, CI $[\SigOneLo, \SigOneHi]$, $p_{\mathrm{boot}}{=}\SigOneP$, Wilcoxon $p{=}\SigOnePWilcox$, McNemar \texttt{s0} $p{=}\SigOnePMcNemar$, \textbf{$p_{\mathrm{Holm}}{=}\SigOnePHolm$}); and (5)~\texttt{ECHO-MPF} vs.\ \texttt{Hard-dedup+NB} on $c{=}8$ Brier ($\Delta{=}\SigSixDiff$, CI $[\SigSixLo, \SigSixHi]$, $p_{\mathrm{boot}}{=}\SigSixP$, Wilcoxon $p{=}\SigSixPWilcox$, \textbf{$p_{\mathrm{Holm}}{=}\SigSixPHolm$}). Notice the single-seed 80\%-power MDE is $\approx 5.5\text{--}6.3$\,pp, explaining why a $+2.0$\,pp accuracy gain is underpowered at $N_{\mathrm{test}}{=}236$.
+  \item \textbf{No clean regression (1/6):} (6)~\texttt{ECHO-GLS} vs.\ \texttt{Naive-Bayes} on truly \texttt{clean} accuracy ($\Delta{=}{+}\SigFiveDiff$, $p_{\mathrm{Holm}}{=}\SigFivePHolm$).
+\end{itemize}
+Across the 16 secondary comparisons (\texttt{e1\_significance.csv}), none survive Holm correction ($p_{\mathrm{Holm}} \ge 0.080$).
 
-\subsection{Independence-Seeking Retrieval and Effective Witness Tracking}
-\input{\outdir/tables/ir.tex}
+\subsection{Single-Seed Shift, Real LLM Paraphrases, IR, Generation, Efficiency, and Clean Audit}
+\label{sec:results_ext}
 
-\begin{figure}[t]
+All results in this subsection come from \textbf{\texttt{lightweight\_v2} (\texttt{seed 0} only)} and are directional rather than multi-seed confirmatory tests.
+
+\paragraph{Operator Distribution Shift and Real LLM Paraphrases (\texttt{E5}, \texttt{seed 0}).}
+Tables~\ref{tab:dep_quality}--\ref{tab:heldout} and Figure~\ref{fig:shift} reveal critical nuance---and clear \textbf{negative findings} for learned fusion under surface shift. \texttt{Learned (ECHO)} achieves the highest pairwise AUROC on \texttt{in-dist} ($0.990$), \texttt{exact} ($0.997$), \texttt{3-hop} ($0.937$), \texttt{summary} ($0.994$), \texttt{held-out} ($0.958$), and \texttt{adversarial} ($0.979$), but simple heuristics edge it out on \texttt{template} (\texttt{MinHash-3} $0.973$ vs.\ $0.969$), \texttt{partial} (\texttt{Entity-Nov.} $0.948$ / \texttt{MinHash-3} $0.945$ vs.\ $0.939$), and real \texttt{Qwen2.5-0.5B-Instruct} paraphrases (\texttt{Embed-cos} \textbf{$0.946$} vs.\ \texttt{Learned} $0.937$, \texttt{TF-IDF} $0.908$, \texttt{MinHash-3} $0.890$, \texttt{Skeleton} $0.875$). Downstream at $c{=}8$:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item Simple \textbf{\texttt{MinHash-dedup+NB} wins \texttt{partial}} ($0.571$ acc / $0.217$ AURC vs.\ \texttt{ECHO-GLS} $0.541/0.270$, \texttt{ECHO-MPF} $0.537/0.260$) and \textbf{\texttt{3-hop} accuracy} ($0.597$ vs.\ \texttt{ECHO-cap} $0.579$), while \textbf{\texttt{TFIDF-dedup+NB} wins \texttt{template} accuracy} ($0.543$ vs.\ \texttt{ECHO-GLS} $0.504$).
+  \item On \textbf{\texttt{llm\_para\_n30}} ($N{=}28$ active, 1 LLM copy), \texttt{TFIDF}/\texttt{MinHash}/\texttt{Skeleton} score $0.500$ accuracy vs.\ $0.464$ for \texttt{ECHO} variants (1-question difference at $N{=}28$), yet \textbf{\texttt{ECHO-MPF} achieves the best calibration and selective risk}: AURC $0.251$, Brier $0.128$, NLL $0.386$, and $\mathrm{acc}@50\%{=}0.857$ (vs.\ \texttt{Hard-dedup+NB} $0.323$ AURC / $0.160$ Brier).
+  \item \texttt{ECHO-cap} leads \texttt{summary} ($0.593/0.193$), \texttt{held-out} ($0.585/0.197$), and \texttt{adversarial} AURC ($0.163$; \texttt{ECHO-GLS} $0.599$ acc).
+\end{itemize}
+
+\input{tables/dep_quality_s0.tex}
+\input{tables/heldout_s0.tex}
+
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=0.48\linewidth]{\outdir/figures/fig_ir_budget.pdf}
-  \includegraphics[width=0.44\linewidth]{\outdir/figures/fig_keff.pdf}
-  \caption{Left: Passage selection under fixed budget $B$. Right: Estimated $k_{\mathrm{eff}}$ vs. true independent origins.}
+  \includegraphics[width=0.76\linewidth]{\lightdir/figures/fig_shift_summary.pdf}
+  \caption{Single-seed (\texttt{seed 0}) distribution shift across 9 derivation operators (\texttt{lightweight\_v2}). \texttt{MinHash}/\texttt{TF-IDF} beat learned fusion on \texttt{template} and \texttt{partial}; \texttt{Embed-cos} leads AUROC on real \texttt{LLM-para} ($N{=}28$).}
+  \label{fig:shift}
+\end{figure*}
+
+\paragraph{Fixed-Budget Selection (\texttt{E7}) and Efficiency (\texttt{E9}, \texttt{seed 0}).}
+Table~\ref{tab:ir} and Figure~\ref{fig:ir_keff} show dependence-aware selectors improve small budgets strongly: at $B{=}4$, \texttt{mmr\_dep} and \texttt{ECHO-IR} reach $0.587$ vs.\ $0.528$ (\texttt{topB}/\texttt{mmr\_cos}); at $B{=}6$, approximate \texttt{BasisDPP} leads ($0.613$ acc / $0.169$ AURC); at $B{=}8$, \texttt{mmr\_cos} leads accuracy ($0.626$) while \texttt{BasisDPP} holds lowest AURC ($0.167$). CPU overhead (\texttt{e9\_scaling.csv}) scales smoothly from $45.9$\,ms ($M{=}8$, $21.8$\,q/s) to $76.3$\,ms ($M{=}12$), $100.0$\,ms ($M{=}16$), and $\OverheadMs$\,ms ($M{=}24$, $7.1$\,q/s; peak VRAM $340.8$\,MB, excluding retriever/reader), tracking ground-truth origins at $r{=}\KeffCorr$ ($\mathrm{MAE}{=}\KeffMAEMPF$ vs.\ raw $\KeffMAERaw$).
+
+\input{tables/ir_s0.tex}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.28\linewidth]{\lightdir/figures/fig_ir_budget.pdf}
+  \includegraphics[width=0.25\linewidth]{\lightdir/figures/fig_keff.pdf}
+  \includegraphics[width=0.27\linewidth]{\lightdir/figures/fig_runtime_scaling.pdf}
+  \caption{Single-seed (\texttt{seed 0}, \texttt{lightweight\_v2}) fixed-budget selection (left), $\hat{k}_{\mathrm{eff}}$ tracking (center, $r{=}0.933$), and CPU latency scaling (right).}
   \label{fig:ir_keff}
-\end{figure}
+\end{figure*}
 
-\subsection{Echo-Aware Generation and Natural-Echo Audit}
-\input{\outdir/tables/generation.tex}
-\input{\outdir/tables/natural_echo.tex}
+\paragraph{End-to-End Generation (\texttt{E8}, \texttt{Qwen2.5-0.5B-Instruct}, $N{=}30$, \texttt{seed 0}).}
+Table~\ref{tab:gen} and Figure~\ref{fig:gen} highlight a practical lesson for small generators: verbose \texttt{echo} digests \emph{hurt} the 0.5B model ($0.400$ correct, matching \texttt{vanilla}), whereas compact deduplicated contexts cut prompt tokens by $>50\%$ and raise accuracy to $0.500$: \texttt{minhash\_dedup} hits $0.500$ ($0.100$ echo-follow, $14{,}375$ tokens, $-54\%$ vs.\ \texttt{vanilla}), ECHO \texttt{dedup} achieves the top Token F1 ($0.547$, EM $0.400$), and \texttt{echo\_mpf} matches $0.500$ / $0.400$ EM with $0.100$ echo-follow, $0.067$ selective abstention, and $0.536$ accuracy on answered questions. Because $N{=}30$ ($1$ question $=3.3$\,pp), these differences are strictly directional.
 
-\section{Limitations and Threats to Validity}
-We analyze sensitivity to claim-extraction errors, adaptive paraphrasing attacks, benign consensus preservation, and label noise on naturally syndicated web documents.
+\input{tables/generation_n30.tex}
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.70\linewidth]{\lightdir/figures/fig_generation_n30.pdf}
+  \caption{Directional end-to-end generation results (\texttt{Qwen2.5-0.5B-Instruct}, $N{=}30$, $c{=}8$, \texttt{seed 0}): compact deduplication halves prompt cost and cuts echo-following; verbose \texttt{echo} digests overwhelm a 0.5B generator.}
+  \label{fig:gen}
+\end{figure*}
+
+\paragraph{Non-Circular Clean Audit (\texttt{E10-lex}) and \texttt{NatProv-Bench} Sparsity.}
+Table~\ref{tab:clean_audit} audits truly \texttt{clean} TriviaQA using a \emph{non-circular} raw cross-domain 3-shingle Jaccard $\ge 0.25$ criterion: $49/240$ ($20.4\%$) questions contain cross-domain near-duplicates, where \texttt{ECHO}/\texttt{ECHO-cap}/\texttt{ECHO-GLS} reach $0.796$ vs.\ $0.776$ for \texttt{Naive-Bayes}/\texttt{Hard-dedup+NB}. Notably, \texttt{Embed-dedup+NB} degrades overall clean accuracy to $0.654$ (AURC $0.189$ vs.\ $0.105\text{--}0.111$), showing dense cosine thresholds over-merge genuinely distinct supporting passages.
+
+On \textbf{natural news}, uniform streaming of $1{,}000$ \texttt{vblagoje/cc\_news} articles (\texttt{e10\_natprov\_stats.json}) retained $737$ English articles but yielded \textbf{0} cross-domain same-event wire/byline pairs (consistent with \citealt{metales2026copies} requiring $200$k articles and \citealt{zhou2026laundering} using targeted event queries). Consequently, \texttt{NatProv-Human200}'s exported CSV currently contains headers only (zero fabricated pairs); the full offline UI, guidelines, and \texttt{compute\_iaa.py} remain ready for larger-scale streaming.
+
+\input{tables/triviaqa_lex_s0.tex}
+
+% ====================================================================
+\section{Discussion, Limitations, and Threats to Validity}
+\label{sec:discussion}
+
+\paragraph{What Worked vs.\ What Did Not.}
+Three clear findings emerge across simulated, synthetic-injection, and lightweight runs:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1.5pt]
+  \item \textbf{Uncertainty-aware marginalization improves selective risk consistently.} Confirming Theorem~\ref{thm:jensen}, \texttt{ECHO-MPF} beats both matched \texttt{Hard-dedup+NB} ($-0.0185$ AURC, $p_{\mathrm{Holm}}{=}0.010$) and plug-in \texttt{Rahadi-MC+NB} ($-0.0027$ AURC, $p_{\mathrm{Holm}}{=}0.010$) on the 3-seed confirmatory benchmark, and maintains best AURC/Brier/NLL under real LLM paraphrases ($N{=}28$).
+  \item \textbf{Simple deduplication remains remarkably competitive under shift and small-LLM RAG.} \texttt{MinHash-dedup+NB} and \texttt{TFIDF-dedup+NB} outperform learned fusion on \texttt{partial} and \texttt{template} shifts (seed 0), \texttt{Embed-cos} exceeds learned AUROC on \texttt{llm\_para\_n30} ($0.946$ vs.\ $0.937$), and \texttt{minhash\_dedup} matches ECHO \texttt{dedup}/\texttt{echo\_mpf} generation correctness ($0.500$) using fewer tokens. Practical RAG systems should \emph{not} deploy complex learned detectors blindly without validating against tuned MinHash/TF-IDF first.
+  \item \textbf{Learned accuracy margins over matched hard dedup are modest and noisy at $N{=}236$.} The $+2.0$\,pp gain of \texttt{ECHO-GLS} over \texttt{Hard-dedup+NB} does not survive Holm correction ($p_{\mathrm{Holm}}{=}0.073$), showing that much of the real gain over \texttt{Naive-Bayes} ($+9.3$\,pp) comes from \emph{estimating dependence well} rather than continuous vs.\ binary weighting alone.
+\end{enumerate}
+
+\paragraph{Honest Limitations and Threats to Validity.}
+\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt]
+  \item \textbf{No completed natural-news transfer measurement:} $1{,}000$ uniformly streamed CC-News articles produced $0$ labeled pairs; synthetic-to-natural generalization (\textbf{RQ1}) remains open pending $\ge 20$k--$200$k-article sampling and human annotation of \texttt{NatProv-Human200}.
+  \item \textbf{Single-seed and small-$N$ extensions:} \texttt{E5}, \texttt{E7}, \texttt{E8} ($N{=}30$), \texttt{E9}, and \texttt{E10-lex} use \texttt{seed 0} only; \texttt{llm\_para\_n30} has $28$ active questions and $1$ copy from a $0.5$B model.
+  \item \textbf{Skipped experiments:} Lightweight feature ablations (\texttt{E6\_light}) and zero-shot cross-dataset runs (\texttt{HotpotQA}, \texttt{RAMDocs}) were skipped cleanly when runtime reached $28.79/30.0$\,min.
+  \item \textbf{Scale and approximate baselines:} Hardware was a 4\,GB RTX 3050 laptop GPU; optional Colab A100/T4 scripts (\texttt{ECHO\_RAG\_Complete\_Research.ipynb}) are provided but were \emph{not} executed. \texttt{Rahadi-MC+NB} and \texttt{BasisDPP-RAG} are labeled approximations.
+  \item \textbf{Reader bottlenecks:} Extractive spans from \texttt{roberta-base-squad2} limit ceiling accuracy (oracle $D$ plateaus at $0.598$ on $c{=}8$).
+\end{itemize}
+
+\section{Reproducibility, Licensing, and Ethics}
+All synthetic wrong answers remain strictly offline inside benchmarks; raw CC-News text is excluded via \texttt{.gitignore} (\texttt{LICENSES.md}). Scripts, frozen configs, \texttt{PROTOCOL.md}, \texttt{requirements.lock.txt}, automated tests, and \texttt{build\_paper\_assets.py} (under \texttt{scripts/}) regenerate every table and figure directly from saved CSVs. Literature queries used official APIs (e.g., arXiv API; see \url{https://info.arxiv.org/help/api/index.html}).
+
+\section{Conclusion}
+Under a pre-registered, leakage-audited evaluation with a truly clean control and question-level Holm--Bonferroni inference, \textbf{ECHO-RAG v2} demonstrates that Bayesian marginalization over latent dependence graphs (\texttt{ECHO-MPF}) yields statistically significant selective-answering risk reductions over both matched hard deduplication and plug-in Monte Carlo discounting, while keeping clean accuracy intact. Equally importantly, our shift, generation, and CC-News evaluations document clearly where simple \texttt{MinHash}/\texttt{TF-IDF}/\texttt{Embed-cos} baselines match or surpass learned estimators and where uniform sampling fails to populate natural-news benchmarks. Scaling \texttt{NatProv-Bench} to $20\text{--}200$k CC-News articles, collecting double-annotated human labels, and running cross-family 7B--8B+ generators via the packaged notebook are the highest-value next steps.
+
+\FloatBarrier
+\begin{multicols}{2}
+{\fontsize{6.5}{7.4}\selectfont
+\setlength{\bibsep}{0pt}
 \bibliographystyle{plainnat}
 \bibliography{references}
+}
+\end{multicols}
+
+% ====================================================================
+\appendix
+\scriptsize
+\setlength{\parskip}{0.5pt}
+\section{Proofs of Theoretical Results}
+\label{app:proofs}
+
+\paragraph{Proof of Proposition~\ref{prop:kish}.}
+With $\operatorname{Var}(X_i)=1$ and $\operatorname{Cov}(X_i,X_j)=\rho$ ($i\neq j$), $\operatorname{Var}(\bar{X}) = n^{-2}(n + n(n-1)\rho) = \frac{1+(n-1)\rho}{n}$, so $n_{\mathrm{eff}} = \frac{n}{1+(n-1)\rho}$. Setting $D_{ij}=\rho$ gives $\sum_{j\neq i}D_{ij}=(n-1)\rho$ and $\sum_i w_i^{\mathrm{soft}} = \frac{n}{1+(n-1)\rho}$. For $\rho<1$, $\Sigma=(1-\rho)I+\rho\mathbf{1}\mathbf{1}^\top$ satisfies $\Sigma\mathbf{1}=(1+(n-1)\rho)\mathbf{1}$, so $\mathbf{1}^\top\Sigma^{-1}\mathbf{1} = \frac{n}{1+(n-1)\rho}$. \qed
+
+\paragraph{Proof of Proposition~\ref{prop:flip}.}
+Under naive weights ($w_i\equiv 1$), $z_w = c\,\ell(r_w)$ and $z_g = m\,\ell(r_g)$, flipping iff $c\,\ell(r_w) > m\,\ell(r_g)$. Under exact origin weights ($w_i=1/c$ on copies, $1$ on independent sources), $z_w = c\cdot\frac{1}{c}\ell(r_w)=\ell(r_w)$, independent of $c$. \qed
+
+\paragraph{Proof of Proposition~\ref{prop:preservation}.}
+When $D_{ij}=\alpha$ for all $i\neq j$ among $m$ independent agreeing sources, Kish yields $\sum_i w_i^{\mathrm{soft}} = \frac{m}{1+(m-1)\alpha}$, strictly decreasing and convex in $\alpha$. For $G(m,\alpha)$, union bound gives $\mathbb{E}[\#\text{comp}] \ge m - \binom{m}{2}\alpha = m(1-\frac{m-1}{2}\alpha)$, which exceeds $\frac{m}{1+(m-1)\alpha}$ near $\alpha=0$ (since $1-x/2 > 1-x+O(x^2)$). As $\alpha$ crosses the connectivity threshold, spanning components collapse $\mathbb{E}[\#\text{comp}]$ below $\frac{m}{1+(m-1)\alpha}$ (verified numerically at $m{=}4$: $1.529 < 1.600$ at $\alpha{=}0.50$). \qed
+
+\paragraph{Proof of Theorem~\ref{thm:jensen}.}
+Since $\sigma''(z)=\sigma(z)(1-\sigma(z))(1-2\sigma(z))<0$ for $z>0$, $\sigma$ is strictly concave on $(0,\infty)$. By Jensen's inequality, $\pi_{\mathrm{MPF}}(c)=\mathbb{E}_G[\sigma(Z(G))]\le\sigma(\mathbb{E}_G[Z(G)])=\pi_{\mathrm{plug}}(c)$, strictly when $Z(G)$ is non-constant on $(0,\infty)$. Under $y\mid G\sim\operatorname{Bern}(\sigma(Z(G)))$, the Bayes-optimal predictor is $p^*=\mathbb{E}_G[\sigma(Z(G))]=\pi_{\mathrm{MPF}}(c)$, so $\mathbb{E}[(y-\pi_{\mathrm{plug}})^2]-\mathbb{E}[(y-\pi_{\mathrm{MPF}})^2]=(\pi_{\mathrm{plug}}-\pi_{\mathrm{MPF}})^2>0$. \qed
+
+\paragraph{Proof of Proposition~\ref{prop:cap_distortion}.}
+With $D_{ij}\ge 1-\eta$ ($i\neq j$) on cluster $C$ of size $m$, $w_i^{\mathrm{soft}}\le (1+(m-1)(1-\eta))^{-1}$; equality gives $\sum_{i\in C}w_i^{\mathrm{soft}}=\frac{m}{1+(m-1)(1-\eta)}\to 1/\eta$ as $m\to\infty$ ($\eta>0$). Under \texttt{ECHO-cap}, $w_i^{\mathrm{cap}}=\min(w_i^{\mathrm{soft}},1/|C(i)|)\le 1/m$, so $\sum_{i\in C}w_i^{\mathrm{cap}}\le 1$ identically. \qed
+
+\section{Frozen Configuration and Runtime Summary}
+\label{app:config}
+Table~\ref{tab:frozen_cfg} records the validation-only frozen parameters (\texttt{echo\_rag\_out/laptop\_v2/checkpoints/config\_frozen.json}) and compute accounting for \texttt{lightweight\_v2} (\texttt{manifest.json}, \texttt{extra\_manifest.json}).
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Validation-frozen hyperparameters and lightweight completion timing (budget cap: $30.0$\,min).}
+\label{tab:frozen_cfg}
+\begin{tabular}{lc|lc}
+\toprule
+Parameter & Value & Run / Stage & Time (min) \\
+\midrule
+\texttt{learned} threshold & \FrozenThrLearned & \texttt{E5} (8 regimes + \texttt{llm\_para\_n30}) & 22.77 \\
+\texttt{tfidf} / \texttt{minhash} / \texttt{minhash5} & \FrozenThrTFIDF\ / \FrozenThrMinHash\ / 0.10 & \texttt{E8} (\texttt{Qwen2.5-0.5B}, $N{=}30$) & 1.46 \\
+\texttt{embed} / \texttt{skeleton} / \texttt{entity\_nov} & \FrozenThrEmbed\ / \FrozenThrSkel\ / \FrozenThrENov & \texttt{NatProv}+\texttt{E7}+\texttt{E9}+\texttt{E10-lex} & 4.55 \\
+\texttt{gls\_reg} / \texttt{mmr\_lam} & \FrozenRegGLS\ / \FrozenMMRLam & \textbf{Total additional compute} & \textbf{28.79 / 30.0} \\
+Best non-learned (val) & \texttt{\BestNLVal} & Peak VRAM (\texttt{lightweight\_v2}) & 1329\,MB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \end{document}

@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Retrieval blindness under increasing echo contamination (\texttt{EchoBench v2}, $k{=}8$, mean across 3 seeds). Standard relevance metrics remain high while distinct-origin coverage drops sharply.}
+\label{tab:ret_blind}
+\begin{tabular}{lcccccc}
+\toprule
+Cond. & Rec@$k$ & Prec@$k$ & MRR@$k$ & nDCG@$k$ & OrigCov@$k$ & \#Origins@$k$ \\
+\midrule
+\texttt{clean} & 0.969 & 0.649 & 0.808 & 0.841 & 0.969 & 6.69 \\
+\texttt{c=0} & 0.784 & 0.655 & 0.790 & 0.778 & 0.831 & 5.47 \\
+\texttt{c=3} & 0.658 & 0.521 & 0.731 & 0.652 & 0.717 & 5.23 \\
+\texttt{c=8} & 0.558 & 0.446 & 0.725 & 0.585 & 0.614 & 4.68 \\
+\bottomrule
+\end{tabular}
+\end{table}

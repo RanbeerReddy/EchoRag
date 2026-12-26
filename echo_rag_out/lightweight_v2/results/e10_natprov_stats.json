@@ -1,0 +1,12 @@
+{
+  "n_ccnews_streamed": 1000,
+  "n_articles_retained": 737,
+  "n_pairs": 0,
+  "n_pos": 0,
+  "n_neg": 0,
+  "n_wire_near_verbatim": 0,
+  "n_wire_rewritten_low_lex": 0,
+  "n_independent_same_event": 0,
+  "n_events": 0,
+  "n_ambiguous_candidates": 0
+}

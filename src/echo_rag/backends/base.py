@@ -22,7 +22,7 @@ class Backend(Protocol):
 
     def extract(self, qs: Sequence[str], ctxs: Sequence[str], bs: int = 32) -> list[tuple[str, float]]: ...
 
-    def paraphrase(self, text: str, keep: str | None = None) -> str: ...
+    def paraphrase(self, text: str, keep: str | None = None, style: str = "paraphrase") -> str: ...
 
     def llm(self) -> LLMClient: ...
 
@@ -90,9 +90,12 @@ class Store:
             self._dirty = True
         return [self.ext[k] for k in keys]
 
-    def paraphrase(self, text: str, keep: str | None = None) -> str:
-        key = sha1_hex(f"{keep or ''}||{text}")
+    def paraphrase(self, text: str, keep: str | None = None, style: str = "paraphrase") -> str:
+        key = sha1_hex(f"{style}||{keep or ''}||{text}")
         if key not in self.para:
-            self.para[key] = self.b.paraphrase(text, keep=keep)
+            try:
+                self.para[key] = self.b.paraphrase(text, keep=keep, style=style)
+            except TypeError:
+                self.para[key] = self.b.paraphrase(text, keep=keep)
             self._dirty = True
         return self.para[key]

@@ -1,4 +1,4 @@
-"""Independence-seeking passage selection (ECHO-IR and submodular ECHO-DPP)."""
+"""Independence-seeking passage selection (ECHO-IR, ECHO-DPP, and approximate BasisDPP-RAG)."""
 
 from __future__ import annotations
 
@@ -20,11 +20,41 @@ def _psd_kernel(D: np.ndarray, reg: float = 0.15) -> np.ndarray:
     vals, vecs = np.linalg.eigh(S_raw)
     vals_clipped = np.clip(vals, reg, None)
     K = (vecs * vals_clipped) @ vecs.T
-    # Rescale diagonal to 1 so conditional variances lie in [0, 1].
     d = np.sqrt(np.clip(np.diag(K), 1e-8, None))
     K = K / np.outer(d, d)
     np.fill_diagonal(K, 1.0)
     return K
+
+
+def _basis_dpp_kernel(
+    D: np.ndarray,
+    rel_z: np.ndarray,
+    cid: np.ndarray,
+    gamma: float = 0.6,
+    claim_bonus: float = 0.25,
+    reg: float = 0.15,
+) -> np.ndarray:
+    """Approximate factorized quality-aware BasisDPP-RAG kernel L = diag(q) S_basis diag(q).
+
+    NOTE: Approximate implementation inspired by BasisDPP-RAG (OpenReview id=abw1AA4w6X);
+    separates query relevance (q) from evidence-basis similarity (approximated via our learned
+    dependence matrix D, lightly preserving distinct-basis claim diversity). Not an exact
+    reproduction of the authors' full model since the OpenReview API was access-restricted.
+    """
+    S_dep = _psd_kernel(D, reg=reg)
+    M = D.shape[0]
+    # Mildly encourage keeping distinct-origin passages even when they agree on the same claim
+    # by shrinking off-diagonal correlation slightly when D is low and claim matches.
+    same_claim = (cid[:, None] >= 0) & (cid[:, None] == cid[None, :])
+    np.fill_diagonal(same_claim, False)
+    indep_agree = same_claim & (D < 0.35)
+    S_basis = S_dep.copy()
+    S_basis[indep_agree] *= (1.0 - claim_bonus)
+    vals, vecs = np.linalg.eigh(S_basis)
+    vals = np.clip(vals, reg, None)
+    S_psd = (vecs * vals) @ vecs.T
+    q = np.exp(np.clip(gamma * rel_z, -3.0, 3.0))
+    return (q[:, None] * S_psd) * q[None, :]
 
 
 def select_passages(
@@ -36,6 +66,7 @@ def select_passages(
     T: float = 1.0,
     tau: float = 0.9,
     reg: float = 0.15,
+    d_key: str = "D",
 ) -> np.ndarray:
     """Select B passages from candidate pool under different diversity/independence criteria."""
     M = len(p["texts"])
@@ -44,8 +75,27 @@ def select_passages(
 
     rel = np.asarray(p["rel"], dtype=float)
     rz = (rel - rel.mean()) / (rel.std() + 1e-9)
-    D = np.asarray(p["D"], dtype=float)
+    D = np.asarray(p[d_key], dtype=float)
     cos = np.asarray(p["F"][..., 0], dtype=float)
+
+    if how == "basis_dpp":
+        # Greedy MAP inference for factorized DPP kernel L (log det marginal gain)
+        L = _basis_dpp_kernel(D, rz, p["cid"], gamma=0.6, claim_bonus=0.25, reg=reg)
+        S: list[int] = [int(np.argmax(np.diag(L)))]
+        while len(S) < min(B, M):
+            rest = [i for i in range(M) if i not in S]
+            S_arr = np.array(S, dtype=int)
+            L_SS = L[np.ix_(S_arr, S_arr)]
+            sign_b, logdet_b = np.linalg.slogdet(L_SS + 1e-8 * np.eye(len(S_arr)))
+            best_i, best_gain = rest[0], -1e18
+            for i in rest:
+                cand_arr = np.array(S + [i], dtype=int)
+                _, logdet_c = np.linalg.slogdet(L[np.ix_(cand_arr, cand_arr)] + 1e-8 * np.eye(len(cand_arr)))
+                gain = float(logdet_c - logdet_b) if sign_b > 0 else -1e18
+                if gain > best_gain:
+                    best_gain, best_i = gain, i
+            S.append(best_i)
+        return np.array(sorted(S), dtype=int)
 
     B0_eff = B0 or max(2, B // 2)
     B0_eff = min(B0_eff, B, M)
@@ -84,7 +134,6 @@ def select_passages(
                 for i in rest:
                     k_iS = Sigma[i, S_arr]
                     cond_var = float(np.clip(Sigma[i, i] - k_iS @ Sigma_SS_inv @ k_iS, 0.0, 1.0))
-                    # Schur-complement conditional variance measures remaining independent information.
                     sc.append(float(rz[i]) + lam * 3.0 * cond_var)
         else:
             raise ValueError(f"Unknown passage selector: {how}")
@@ -97,12 +146,13 @@ def eval_selection(
     pt: Sequence[dict[str, Any]],
     B: int,
     how: str,
-    method: str = "echo",
+    method: str = "echo_cap",
+    lam: float = 1.0,
 ) -> tuple[dict[str, float], np.ndarray]:
     def run(pools: Sequence[dict[str, Any]], T: float) -> list[dict[str, Any] | None]:
         coll = []
         for p in pools:
-            idx = select_passages(p, B, how, T=T)
+            idx = select_passages(p, B, how, lam=lam, T=T)
             coll.append(fuse(p, idx, method, D=p["D"]))
         return coll
 

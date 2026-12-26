@@ -1,0 +1,36 @@
+profile: laptop_v2
+mock: false
+out_dir: echo_rag_out/laptop_v2
+stream_offset: 3000
+n_stream: 3200
+n_q: 600
+n_hotpot: 200
+n_ramdocs: 150
+n_ccnews_stream: 8000
+use_natural_bench: true
+n_human_export: 200
+seeds: [0, 1, 2]
+copies: [null, 0, 3, 8]
+train_copies: [2, 5]
+train_seeds: [100, 101]
+k: 8
+pool_m: 24
+max_windows: 40
+bg_copy_rate: 0.5
+llm_copies: 3
+gen_eval_n: 120
+boot: 5000
+mpf_samples: 32
+retriever: dense
+emb_model: sentence-transformers/all-MiniLM-L6-v2
+alt_emb_model: BAAI/bge-small-en-v1.5
+qa_model: deepset/roberta-base-squad2
+para_model: Qwen/Qwen2.5-0.5B-Instruct
+gen_model: Qwen/Qwen2.5-1.5B-Instruct
+gen_models_eval:
+  - Qwen/Qwen2.5-0.5B-Instruct
+  - Qwen/Qwen2.5-1.5B-Instruct
+load_in_4bit: false
+dep_feature_group: content_transfer
+dep_kind: calibrated_gbdt
+split_seed: 2026

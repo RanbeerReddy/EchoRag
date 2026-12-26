@@ -27,6 +27,8 @@ htmlcov/
 
 # Large model / experiment binary caches
 echo_rag_out/**/cache/
+echo_rag_out/**/human_annotation/*.csv
+echo_rag_out/**/human_annotation/*.html
 *.pkl
 *.pt
 *.bin

@@ -1,0 +1,2 @@
+pool_m,k,seed,ms_per_question,mae_raw_k,mae_echo_mpf_keff,corr_keff_true,peak_vram_mb
+24,8,0,141.48704500003078,1.6978723404255318,0.3020334928229665,0.9330530208346073,340.82470703125

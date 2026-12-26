@@ -1,0 +1,105 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Single-seed (seed 0) distribution shift across derivation operators at c=8 (llm\_para uses N=30, 1 LLM copy).}
+\label{tab:heldout}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+ &  & acc & AURC & CIG_on_wrong \\
+setting & method &  &  &  \\
+\midrule
+\multirow[t]{9}{*}{adversarial} & ECHO-GLS & 0.599000 & 0.164000 & 0.004000 \\
+ & ECHO-MPF & 0.582000 & 0.165000 & -0.005000 \\
+ & ECHO-cap & 0.591000 & 0.163000 & -0.005000 \\
+ & Hard-dedup+NB & 0.586000 & 0.180000 & -0.001000 \\
+ & MinHash-dedup+NB & 0.560000 & 0.220000 & -0.003000 \\
+ & Naive-Bayes & 0.556000 & 0.259000 & 0.043000 \\
+ & Rahadi-MC+NB & 0.582000 & 0.165000 & -0.005000 \\
+ & Skeleton-dedup+NB & 0.565000 & 0.214000 & -0.004000 \\
+ & TFIDF-dedup+NB & 0.569000 & 0.195000 & -0.009000 \\
+\cline{1-5}
+\multirow[t]{9}{*}{exact} & ECHO-GLS & 0.544000 & 0.237000 & 0.015000 \\
+ & ECHO-MPF & 0.549000 & 0.223000 & 0.005000 \\
+ & ECHO-cap & 0.561000 & 0.213000 & 0.002000 \\
+ & Hard-dedup+NB & 0.553000 & 0.225000 & -0.004000 \\
+ & MinHash-dedup+NB & 0.527000 & 0.235000 & -0.009000 \\
+ & Naive-Bayes & 0.435000 & 0.447000 & 0.055000 \\
+ & Rahadi-MC+NB & 0.549000 & 0.229000 & 0.008000 \\
+ & Skeleton-dedup+NB & 0.532000 & 0.234000 & -0.009000 \\
+ & TFIDF-dedup+NB & 0.532000 & 0.230000 & -0.009000 \\
+\cline{1-5}
+\multirow[t]{9}{*}{held-out} & ECHO-GLS & 0.551000 & 0.230000 & 0.026000 \\
+ & ECHO-MPF & 0.560000 & 0.216000 & 0.015000 \\
+ & ECHO-cap & 0.585000 & 0.197000 & 0.011000 \\
+ & Hard-dedup+NB & 0.577000 & 0.209000 & 0.009000 \\
+ & MinHash-dedup+NB & 0.568000 & 0.239000 & 0.016000 \\
+ & Naive-Bayes & 0.504000 & 0.322000 & 0.063000 \\
+ & Rahadi-MC+NB & 0.568000 & 0.219000 & 0.017000 \\
+ & Skeleton-dedup+NB & 0.564000 & 0.232000 & 0.023000 \\
+ & TFIDF-dedup+NB & 0.564000 & 0.211000 & 0.006000 \\
+\cline{1-5}
+\multirow[t]{9}{*}{in-dist} & ECHO-GLS & 0.583000 & 0.193000 & -0.000000 \\
+ & ECHO-MPF & 0.570000 & 0.192000 & -0.006000 \\
+ & ECHO-cap & 0.566000 & 0.201000 & -0.012000 \\
+ & Hard-dedup+NB & 0.545000 & 0.211000 & -0.016000 \\
+ & MinHash-dedup+NB & 0.523000 & 0.237000 & -0.015000 \\
+ & Naive-Bayes & 0.464000 & 0.356000 & 0.004000 \\
+ & Rahadi-MC+NB & 0.570000 & 0.194000 & -0.006000 \\
+ & Skeleton-dedup+NB & 0.523000 & 0.237000 & -0.015000 \\
+ & TFIDF-dedup+NB & 0.523000 & 0.223000 & -0.014000 \\
+\cline{1-5}
+\multirow[t]{9}{*}{llm_para_n30} & ECHO-GLS & 0.464000 & 0.314000 & 0.083000 \\
+ & ECHO-MPF & 0.464000 & 0.251000 & 0.068000 \\
+ & ECHO-cap & 0.464000 & 0.257000 & 0.065000 \\
+ & Hard-dedup+NB & 0.464000 & 0.323000 & 0.064000 \\
+ & MinHash-dedup+NB & 0.500000 & 0.274000 & 0.022000 \\
+ & Naive-Bayes & 0.500000 & 0.403000 & 0.040000 \\
+ & Rahadi-MC+NB & 0.464000 & 0.260000 & 0.060000 \\
+ & Skeleton-dedup+NB & 0.500000 & 0.256000 & 0.022000 \\
+ & TFIDF-dedup+NB & 0.500000 & 0.313000 & 0.036000 \\
+\cline{1-5}
+\multirow[t]{9}{*}{multigen-3hop} & ECHO-GLS & 0.562000 & 0.262000 & 0.041000 \\
+ & ECHO-MPF & 0.567000 & 0.257000 & 0.037000 \\
+ & ECHO-cap & 0.579000 & 0.241000 & 0.030000 \\
+ & Hard-dedup+NB & 0.575000 & 0.255000 & 0.028000 \\
+ & MinHash-dedup+NB & 0.597000 & 0.247000 & 0.016000 \\
+ & Naive-Bayes & 0.541000 & 0.345000 & 0.072000 \\
+ & Rahadi-MC+NB & 0.567000 & 0.260000 & 0.039000 \\
+ & Skeleton-dedup+NB & 0.592000 & 0.254000 & 0.022000 \\
+ & TFIDF-dedup+NB & 0.592000 & 0.279000 & 0.031000 \\
+\cline{1-5}
+\multirow[t]{9}{*}{partial} & ECHO-GLS & 0.541000 & 0.270000 & 0.032000 \\
+ & ECHO-MPF & 0.537000 & 0.260000 & 0.025000 \\
+ & ECHO-cap & 0.550000 & 0.265000 & 0.026000 \\
+ & Hard-dedup+NB & 0.545000 & 0.277000 & 0.024000 \\
+ & MinHash-dedup+NB & 0.571000 & 0.217000 & 0.005000 \\
+ & Naive-Bayes & 0.506000 & 0.340000 & 0.032000 \\
+ & Rahadi-MC+NB & 0.541000 & 0.260000 & 0.025000 \\
+ & Skeleton-dedup+NB & 0.563000 & 0.229000 & 0.001000 \\
+ & TFIDF-dedup+NB & 0.563000 & 0.234000 & 0.018000 \\
+\cline{1-5}
+\multirow[t]{9}{*}{summary} & ECHO-GLS & 0.581000 & 0.206000 & 0.015000 \\
+ & ECHO-MPF & 0.581000 & 0.200000 & 0.008000 \\
+ & ECHO-cap & 0.593000 & 0.193000 & -0.000000 \\
+ & Hard-dedup+NB & 0.576000 & 0.200000 & 0.001000 \\
+ & MinHash-dedup+NB & 0.547000 & 0.217000 & -0.003000 \\
+ & Naive-Bayes & 0.517000 & 0.360000 & 0.028000 \\
+ & Rahadi-MC+NB & 0.581000 & 0.199000 & 0.009000 \\
+ & Skeleton-dedup+NB & 0.547000 & 0.219000 & -0.003000 \\
+ & TFIDF-dedup+NB & 0.564000 & 0.214000 & 0.002000 \\
+\cline{1-5}
+\multirow[t]{9}{*}{template} & ECHO-GLS & 0.504000 & 0.354000 & 0.054000 \\
+ & ECHO-MPF & 0.509000 & 0.318000 & 0.048000 \\
+ & ECHO-cap & 0.522000 & 0.317000 & 0.043000 \\
+ & Hard-dedup+NB & 0.517000 & 0.318000 & 0.047000 \\
+ & MinHash-dedup+NB & 0.530000 & 0.250000 & 0.010000 \\
+ & Naive-Bayes & 0.478000 & 0.476000 & 0.057000 \\
+ & Rahadi-MC+NB & 0.509000 & 0.324000 & 0.047000 \\
+ & Skeleton-dedup+NB & 0.526000 & 0.251000 & 0.005000 \\
+ & TFIDF-dedup+NB & 0.543000 & 0.283000 & 0.030000 \\
+\cline{1-5}
+\bottomrule
+\end{tabular}
+}
+\end{table}

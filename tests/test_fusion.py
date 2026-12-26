@@ -23,7 +23,7 @@ def _make_dummy_pool():
                 D[i, j] = 0.85
     # Introduce slight off-diagonal noise between clusters
     D[0, 4] = D[4, 0] = 0.12
-    F = np.zeros((M, M, 9), dtype=np.float32)
+    F = np.zeros((M, M, 17), dtype=np.float32)
     F[..., 0] = D + np.eye(M, dtype=np.float32)
     return dict(
         qid="q0",
@@ -110,7 +110,8 @@ def test_ir_dpp_selects_independent_passages():
 def test_build_prompts_conditions():
     p = _make_dummy_pool()
     prompts = build_prompts(p, k=6, T_echo=1.0)
-    assert set(prompts.keys()) == {"vanilla", "vanilla_warn", "dedup", "echo"}
+    assert {"vanilla", "vanilla_warn", "dedup", "echo", "echo_mpf"}.issubset(set(prompts.keys()))
     assert "independent sources~" in prompts["echo"]
+    assert "k_eff=" in prompts["echo_mpf"]
     assert "Evidence digest:" not in prompts["vanilla_warn"]
     assert "NOT independent" in prompts["vanilla_warn"]

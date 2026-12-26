@@ -1,4 +1,4 @@
-"""HuggingFace + SentenceTransformers backend tuned for 4GB VRAM GPUs (e.g. RTX 3050)."""
+"""HuggingFace + SentenceTransformers backend tuned for 4GB VRAM, T4, and A100 GPUs."""
 
 from __future__ import annotations
 
@@ -18,19 +18,82 @@ def detect_device() -> tuple[str, float, str]:
     return "cpu", 0.0, "cpu"
 
 
-class HFLLM:
-    """Causal LM wrapper with deterministic greedy decoding and chat template support."""
+def recommend_dtype(device: str) -> torch.dtype:
+    if device != "cuda":
+        return torch.float32
+    if torch.cuda.is_bf16_supported():
+        return torch.bfloat16
+    return torch.float16
 
-    def __init__(self, model_name: str, device: str):
+
+def peak_memory_mb() -> dict[str, float]:
+    out: dict[str, float] = {"peak_vram_mb": 0.0}
+    if torch.cuda.is_available():
+        out["peak_vram_mb"] = float(torch.cuda.max_memory_allocated() / (1024**2))
+    try:
+        import resource
+        out["peak_ram_mb"] = float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0)
+    except Exception:
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+                _fields_ = [
+                    ("cb", wintypes.DWORD),
+                    ("PageFaultCount", wintypes.DWORD),
+                    ("PeakWorkingSetSize", ctypes.c_size_t),
+                    ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t),
+                    ("PeakPagefileUsage", ctypes.c_size_t),
+                ]
+
+            pmc = PROCESS_MEMORY_COUNTERS()
+            pmc.cb = ctypes.sizeof(pmc)
+            handle = ctypes.windll.kernel32.GetCurrentProcess()
+            if ctypes.windll.psapi.GetProcessMemoryInfo(handle, ctypes.byref(pmc), pmc.cb):
+                out["peak_ram_mb"] = float(pmc.PeakWorkingSetSize / (1024**2))
+        except Exception:
+            out["peak_ram_mb"] = float("nan")
+    return out
+
+
+class HFLLM:
+    """Causal LM wrapper with deterministic greedy decoding, optional 4-bit quantization, and token accounting."""
+
+    def __init__(self, model_name: str, device: str, load_in_4bit: bool = False):
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
+        self.model_name = model_name
         self.device = device
         self.tok = AutoTokenizer.from_pretrained(model_name)
         self.tok.padding_side = "left"
         if self.tok.pad_token_id is None:
             self.tok.pad_token_id = self.tok.eos_token_id
-        dt = torch.float16 if device == "cuda" else torch.float32
-        self.model = AutoModelForCausalLM.from_pretrained(model_name, torch_dtype=dt).to(device).eval()
+        self.total_prompt_tokens = 0
+        self.total_gen_tokens = 0
+
+        if load_in_4bit and device == "cuda":
+            from transformers import BitsAndBytesConfig
+
+            qcfg = BitsAndBytesConfig(
+                load_in_4bit=True,
+                bnb_4bit_quant_type="nf4",
+                bnb_4bit_compute_dtype=recommend_dtype(device),
+                bnb_4bit_use_double_quant=True,
+            )
+            self.model = AutoModelForCausalLM.from_pretrained(
+                model_name,
+                quantization_config=qcfg,
+                device_map="auto",
+            ).eval()
+        else:
+            dt = recommend_dtype(device)
+            self.model = AutoModelForCausalLM.from_pretrained(model_name, dtype=dt).to(device).eval()
 
     @torch.no_grad()
     def chat(self, prompts: Sequence[str], max_new_tokens: int = 24, bs: int = 2) -> list[str]:
@@ -45,22 +108,50 @@ class HFLLM:
                 )
                 for p in batch
             ]
-            enc = self.tok(txt, return_tensors="pt", padding=True).to(self.device)
+            enc = self.tok(txt, return_tensors="pt", padding=True, truncation=True, max_length=2048).to(self.device)
+            prompt_len = int(enc["input_ids"].shape[1])
+            self.total_prompt_tokens += int(enc["attention_mask"].sum().item())
             gen = self.model.generate(
                 **enc,
                 max_new_tokens=max_new_tokens,
                 do_sample=False,
                 pad_token_id=self.tok.pad_token_id,
             )
-            prompt_len = enc["input_ids"].shape[1]
-            outs.extend(self.tok.decode(g[prompt_len:], skip_special_tokens=True).strip() for g in gen)
+            for g in gen:
+                new_ids = g[prompt_len:]
+                self.total_gen_tokens += int(len(new_ids))
+                outs.append(self.tok.decode(new_ids, skip_special_tokens=True).strip())
             if self.device == "cuda":
                 torch.cuda.empty_cache()
         return outs
 
+    def unload(self) -> None:
+        del self.model
+        self.model = None
+        gc.collect()
+        if self.device == "cuda":
+            torch.cuda.empty_cache()
+
+
+_PARA_PROMPTS = {
+    "paraphrase": (
+        "Rewrite the following passage in completely different wording and sentence structure, "
+        "as an independent news website would report it. Keep every fact, name, and number unchanged. "
+        "Output only the rewritten passage."
+    ),
+    "summary": (
+        "Write a concise 1-2 sentence summary of the following passage. "
+        "Preserve the central claim, named entities, and numbers exactly. Output only the summary."
+    ),
+    "roundtrip": (
+        "Paraphrase the following passage as a formal encyclopedia entry using synonym substitutions "
+        "and reordered clauses, preserving every fact, name, and number. Output only the rewritten text."
+    ),
+}
+
 
 class HFBackend:
-    """Real GPU/CPU backend using MiniLM embeddings, RoBERTa-SQuAD2 reader, and Qwen2.5 generator."""
+    """Real GPU/CPU backend supporting MiniLM/BGE embeddings, RoBERTa-SQuAD2 reader, and swappable LLMs."""
 
     name = "hf"
 
@@ -69,17 +160,29 @@ class HFBackend:
         emb_model: str = "sentence-transformers/all-MiniLM-L6-v2",
         qa_model: str = "deepset/roberta-base-squad2",
         gen_model: str | None = None,
+        para_model: str | None = None,
+        load_in_4bit: bool = False,
     ) -> None:
         self.device, self.vram_gb, self.gpu_name = detect_device()
         self.emb_model_name = emb_model
         self.qa_model_name = qa_model
-        self.gen_model_name = gen_model or (
-            "Qwen/Qwen2.5-1.5B-Instruct" if self.vram_gb >= 5.5 else "Qwen/Qwen2.5-0.5B-Instruct"
-        )
+        self.load_in_4bit = load_in_4bit
+        if gen_model:
+            self.gen_model_name = gen_model
+        elif self.vram_gb >= 35.0:
+            self.gen_model_name = "Qwen/Qwen2.5-7B-Instruct"
+        elif self.vram_gb >= 12.0:
+            self.gen_model_name = "Qwen/Qwen2.5-3B-Instruct"
+        elif self.vram_gb >= 5.5:
+            self.gen_model_name = "Qwen/Qwen2.5-1.5B-Instruct"
+        else:
+            self.gen_model_name = "Qwen/Qwen2.5-1.5B-Instruct" if self.vram_gb >= 3.0 else "Qwen/Qwen2.5-0.5B-Instruct"
+        self.para_model_name = para_model or self.gen_model_name
         self._emb = None
         self._qa_tok = None
         self._qa_model = None
         self._llm: HFLLM | None = None
+        self._para_llm: HFLLM | None = None
 
     def _get_emb(self):
         if self._emb is None:
@@ -95,22 +198,29 @@ class HFBackend:
             from transformers import AutoModelForQuestionAnswering, AutoTokenizer
 
             self._qa_tok = AutoTokenizer.from_pretrained(self.qa_model_name)
-            dt = torch.float16 if self.device == "cuda" else torch.float32
+            dt = recommend_dtype(self.device)
             self._qa_model = (
-                AutoModelForQuestionAnswering.from_pretrained(self.qa_model_name, torch_dtype=dt)
+                AutoModelForQuestionAnswering.from_pretrained(self.qa_model_name, dtype=dt)
                 .to(self.device)
                 .eval()
             )
         return self._qa_tok, self._qa_model
 
     def release_retrieval_models(self) -> None:
-        """Free embedder/QA VRAM before loading a generative LLM on 4GB GPUs."""
         self._emb = None
         self._qa_tok = None
         self._qa_model = None
         gc.collect()
         if self.device == "cuda":
             torch.cuda.empty_cache()
+
+    def release_llms(self) -> None:
+        if self._llm is not None:
+            self._llm.unload()
+            self._llm = None
+        if self._para_llm is not None:
+            self._para_llm.unload()
+            self._para_llm = None
 
     def embed(self, texts: Sequence[str], bs: int = 128) -> np.ndarray:
         emb = self._get_emb()
@@ -160,7 +270,6 @@ class HFBackend:
                 seq_ids = seq_ids_batch[b]
                 offsets = offsets_batch[b].tolist()
 
-                # Mask non-context tokens (except token 0, the SQuAD2 impossible-answer token).
                 ctx_mask = np.array([sid == 1 for sid in seq_ids], dtype=bool)
                 valid_mask = ctx_mask.copy()
                 valid_mask[0] = True
@@ -178,7 +287,6 @@ class HFBackend:
                     results.append(("", 0.0))
                     continue
 
-                # Outer product over valid context tokens only, restricted to 0 <= e - s < max_answer_len.
                 c0, c1 = int(ctx_indices[0]), int(ctx_indices[-1])
                 sub_sp = sp[c0 : c1 + 1]
                 sub_ep = ep[c0 : c1 + 1]
@@ -201,17 +309,29 @@ class HFBackend:
                     results.append((ans, best_score))
         return results
 
-    def llm(self) -> HFLLM:
-        if self._llm is None:
-            if self.vram_gb < 5.5:
-                self.release_retrieval_models()
-            self._llm = HFLLM(self.gen_model_name, self.device)
+    def llm(self, model_name: str | None = None, load_in_4bit: bool | None = None) -> HFLLM:
+        target = model_name or self.gen_model_name
+        use_4b = self.load_in_4bit if load_in_4bit is None else load_in_4bit
+        if self._llm is not None and self._llm.model_name == target:
+            return self._llm
+        if self._llm is not None:
+            self._llm.unload()
+            self._llm = None
+        if self.vram_gb < 10.0:
+            self.release_retrieval_models()
+        self._llm = HFLLM(target, self.device, load_in_4bit=use_4b)
         return self._llm
 
-    def paraphrase(self, text: str, keep: str | None = None) -> str:
-        p = (
-            "Rewrite the following passage in different words, as a different website would report it. "
-            "Keep every fact, name and number unchanged.\n\n" + text
-        )
-        out = self.llm().chat([p], max_new_tokens=160)[0]
-        return out if (keep is None or norm(keep) in norm(out)) else text
+    def paraphrase(self, text: str, keep: str | None = None, style: str = "paraphrase") -> str:
+        instr = _PARA_PROMPTS.get(style, _PARA_PROMPTS["paraphrase"])
+        p = f"{instr}\n\n{text}"
+        if self._para_llm is None or self._para_llm.model_name != self.para_model_name:
+            if self.vram_gb < 10.0:
+                self.release_retrieval_models()
+            self._para_llm = HFLLM(self.para_model_name, self.device, load_in_4bit=self.load_in_4bit)
+        out = self._para_llm.chat([p], max_new_tokens=160, bs=1)[0]
+        if not out:
+            return text
+        if keep is not None and norm(keep) not in norm(out):
+            return text
+        return out

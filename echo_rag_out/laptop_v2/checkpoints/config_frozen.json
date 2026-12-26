@@ -1,0 +1,16 @@
+{
+  "thresholds": {
+    "exact": 0.5,
+    "tfidf": 0.45000000000000007,
+    "minhash": 0.2,
+    "minhash5": 0.1,
+    "embed": 0.85,
+    "skeleton": 0.2,
+    "entity_novelty": 0.7000000000000001,
+    "learned": 0.2
+  },
+  "gls_reg": 0.15,
+  "mmr_lam": 0.3,
+  "best_non_learned_dedup_val": "TFIDF-dedup+NB",
+  "best_non_learned_dedup_val_acc": 0.34513274336283184
+}

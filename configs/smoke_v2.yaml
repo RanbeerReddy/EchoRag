@@ -1,0 +1,29 @@
+profile: smoke_v2
+mock: false
+out_dir: echo_rag_out/smoke_v2
+stream_offset: 3000
+n_stream: 160
+n_q: 48
+n_hotpot: 0
+n_ramdocs: 0
+n_ccnews_stream: 0
+use_natural_bench: false
+seeds: [0]
+copies: [null, 0, 3]
+train_copies: [2, 4]
+train_seeds: [100]
+k: 8
+pool_m: 16
+max_windows: 25
+bg_copy_rate: 0.4
+llm_copies: 0
+gen_eval_n: 12
+boot: 300
+mpf_samples: 16
+emb_model: sentence-transformers/all-MiniLM-L6-v2
+qa_model: deepset/roberta-base-squad2
+gen_model: Qwen/Qwen2.5-0.5B-Instruct
+gen_models_eval: [Qwen/Qwen2.5-0.5B-Instruct]
+dep_feature_group: content_transfer
+dep_kind: calibrated_gbdt
+split_seed: 2026

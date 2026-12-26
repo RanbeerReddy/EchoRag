@@ -1,0 +1,25 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Single-seed (\texttt{seed 0}) distribution shift across 9 derivation operators at $c{=}8$ (\texttt{Acc / AURC}; higher Acc and lower AURC are better). Bold marks best non-oracle \textbf{Acc} (left) or \textbf{AURC} (right) per regime. $^*$\texttt{LLM-para} uses \texttt{Qwen2.5-0.5B-Instruct} (1 copy, $N_{\mathrm{test}}{=}28$ active questions).}
+\label{tab:heldout}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+Method & in-dist & exact & template & partial & 3-hop & summary & held-out & advers. & LLM-para* \\
+\midrule
+\texttt{Naive-Bayes} & 0.464/0.356 & 0.435/0.447 & 0.478/0.476 & 0.506/0.340 & 0.541/0.345 & 0.517/0.360 & 0.504/0.322 & 0.556/0.259 & \textbf{0.500}/0.403 \\
+\texttt{TFIDF-dedup+NB} & 0.523/0.223 & 0.532/0.230 & \textbf{0.543}/0.283 & 0.563/0.234 & 0.592/0.279 & 0.564/0.214 & 0.564/0.211 & 0.569/0.195 & \textbf{0.500}/0.313 \\
+\texttt{MinHash-dedup+NB} & 0.523/0.237 & 0.527/0.235 & 0.530/\textbf{0.250} & \textbf{0.571}/\textbf{0.217} & \textbf{0.597}/0.247 & 0.547/0.217 & 0.568/0.239 & 0.560/0.220 & \textbf{0.500}/0.274 \\
+\texttt{Skeleton-dedup+NB} & 0.523/0.237 & 0.532/0.234 & 0.526/0.251 & 0.563/0.229 & 0.592/0.254 & 0.547/0.219 & 0.564/0.232 & 0.565/0.214 & \textbf{0.500}/0.256 \\
+\texttt{Hard-dedup+NB} & 0.545/0.211 & 0.553/0.225 & 0.517/0.318 & 0.545/0.277 & 0.575/0.255 & 0.576/0.200 & 0.577/0.209 & 0.586/0.180 & 0.464/0.323 \\
+\texttt{Rahadi-MC+NB} & 0.570/0.194 & 0.549/0.229 & 0.509/0.324 & 0.541/0.260 & 0.567/0.260 & 0.581/0.199 & 0.568/0.219 & 0.582/0.165 & 0.464/0.260 \\
+\texttt{ECHO-cap} & 0.566/0.201 & \textbf{0.561}/\textbf{0.213} & 0.522/0.317 & 0.550/0.265 & 0.579/\textbf{0.241} & \textbf{0.593}/\textbf{0.193} & \textbf{0.585}/\textbf{0.197} & 0.591/\textbf{0.163} & 0.464/0.257 \\
+\texttt{ECHO-GLS} & \textbf{0.583}/0.193 & 0.544/0.237 & 0.504/0.354 & 0.541/0.270 & 0.562/0.262 & 0.581/0.206 & 0.551/0.230 & \textbf{0.599}/0.164 & 0.464/0.314 \\
+\texttt{ECHO-MPF} & 0.570/\textbf{0.192} & 0.549/0.223 & 0.509/0.318 & 0.537/0.260 & 0.567/0.257 & 0.581/0.200 & 0.560/0.216 & 0.582/0.165 & 0.464/\textbf{0.251} \\
+\midrule
+\textit{ECHO (oracle D)} & 0.613/0.179 & 0.561/0.216 & 0.565/0.208 & 0.593/0.182 & 0.652/0.139 & 0.610/0.180 & 0.615/0.180 & 0.621/0.151 & 0.464/0.201 \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}

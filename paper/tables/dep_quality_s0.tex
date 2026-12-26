@@ -1,0 +1,21 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Single-seed (\texttt{seed 0}) pairwise dependence detection across 9 regimes (\texttt{AUROC / same\_claim AUROC}). Bold marks highest per column. Note \texttt{Embed-cos} exceeds \texttt{Learned (ECHO)} on real \texttt{LLM-para*} ($0.946$ vs.\ $0.937$), and \texttt{MinHash-3}/\texttt{Entity-Nov.} edge out \texttt{Learned (ECHO)} on \texttt{template}/\texttt{partial}.}
+\label{tab:dep_quality}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+Detector & in-dist & exact & template & partial & 3-hop & summary & held-out & advers. & LLM-para* \\
+\midrule
+Learned (ECHO) & \textbf{0.990}/\textbf{0.982} & \textbf{0.997}/0.986 & 0.969/0.919 & 0.939/0.914 & \textbf{0.937}/\textbf{0.902} & \textbf{0.994}/0.982 & \textbf{0.958}/\textbf{0.939} & \textbf{0.979}/\textbf{0.967} & 0.937/\textbf{0.851} \\
+Exact & 0.519/0.522 & 0.952/0.964 & 0.594/0.607 & 0.570/0.608 & 0.504/0.503 & 0.843/0.867 & 0.503/0.502 & 0.503/0.502 & 0.505/0.504 \\
+TF-IDF & 0.951/0.921 & 0.994/0.990 & 0.961/0.902 & 0.929/0.900 & 0.918/0.861 & 0.987/0.978 & 0.929/0.887 & 0.944/0.907 & 0.908/0.802 \\
+MinHash-3 & 0.942/0.906 & 0.992/0.988 & \textbf{0.973}/0.936 & 0.945/0.917 & 0.887/0.846 & 0.986/0.977 & 0.913/0.845 & 0.920/0.841 & 0.890/0.769 \\
+Embed-cos & 0.965/0.941 & 0.994/\textbf{0.991} & 0.967/\textbf{0.946} & 0.894/0.890 & 0.867/0.798 & 0.977/0.970 & 0.948/0.896 & 0.962/0.901 & \textbf{0.946}/0.829 \\
+Skeleton & 0.928/0.883 & 0.962/0.933 & 0.969/0.933 & 0.936/0.907 & 0.867/0.824 & 0.980/0.971 & 0.905/0.831 & 0.909/0.827 & 0.875/0.777 \\
+Entity-Nov. & 0.962/0.935 & 0.981/0.963 & 0.946/0.881 & \textbf{0.948}/\textbf{0.918} & 0.881/0.831 & 0.993/\textbf{0.983} & 0.922/0.870 & 0.927/0.878 & 0.883/0.787 \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}
