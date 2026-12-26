@@ -1,9 +1,9 @@
-"""Configuration management for ECHO-RAG experiments."""
+"""Configuration management for ECHO-RAG v2 experiments."""
 
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -12,11 +12,16 @@ import yaml
 
 @dataclass
 class EchoConfig:
-    profile: str = "laptop"
+    profile: str = "laptop_v2"
     mock: bool = False
-    out_dir: str = "echo_rag_out/laptop"
-    n_stream: int = 3000
+    out_dir: str = "echo_rag_out/laptop_v2"
+    dataset: str = "triviaqa"
+    stream_offset: int = 3000  # Strictly disjoint from exploratory v1 [0:3000]
+    n_stream: int = 3200
     n_q: int = 600
+    n_hotpot: int = 240
+    n_ramdocs: int = 200
+    n_ccnews_stream: int = 6000
     seeds: list[int] = field(default_factory=lambda: [0, 1, 2])
     copies: list[int | None] = field(default_factory=lambda: [None, 0, 3, 8])
     train_copies: list[int] = field(default_factory=lambda: [2, 5])
@@ -25,20 +30,31 @@ class EchoConfig:
     pool_m: int = 24
     max_windows: int = 40
     bg_copy_rate: float = 0.5
-    llm_copies: int = 2
-    gen_eval_n: int = 150
-    boot: int = 2000
+    llm_copies: int = 3
+    gen_eval_n: int = 120
+    boot: int = 5000
+    retriever: str = "dense"  # dense | bm25 | hybrid
     emb_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    alt_emb_model: str | None = "BAAI/bge-small-en-v1.5"
     qa_model: str = "deepset/roberta-base-squad2"
     cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    para_model: str | None = None
     gen_model: str | None = None
+    gen_models_eval: list[str] = field(default_factory=list)
+    load_in_4bit: bool = False
     cluster_thr: float = 0.5
     abstention_tau: float = 0.5
     gls_reg: float = 0.15
+    mpf_samples: int = 32
+    use_natural_bench: bool = True
+    n_human_export: int = 200
+    dep_feature_group: str = "content_transfer"
+    dep_kind: str = "calibrated_gbdt"
+    split_seed: int = 2026
 
     def resolve_out_dir(self) -> Path:
         p = Path(self.out_dir)
-        for sub in ("cache", "results", "tables", "figures"):
+        for sub in ("cache", "results", "tables", "figures", "checkpoints", "human_annotation", "logs"):
             (p / sub).mkdir(parents=True, exist_ok=True)
         return p
 
@@ -61,7 +77,7 @@ def load_config(
     out_dir: str | None = None,
 ) -> EchoConfig:
     """Load an EchoConfig from YAML file or named profile, applying env/arg overrides."""
-    prof = profile or os.environ.get("ECHO_PROFILE", "laptop")
+    prof = profile or os.environ.get("ECHO_PROFILE", "laptop_v2")
     if config_path is None:
         repo_root = Path(__file__).resolve().parents[2]
         candidate = repo_root / "configs" / f"{prof}.yaml"
