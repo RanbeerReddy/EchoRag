@@ -9,7 +9,7 @@ from typing import Sequence
 import numpy as np
 from sklearn.feature_extraction.text import HashingVectorizer
 
-_RECORDED_RE = re.compile(r"(?:recorded|noted|listed) as ([A-Za-z0-9]+)")
+_RECORDED_RE = re.compile(r"(?:recorded|noted|listed|logged|documented) as ([A-Za-z0-9]+)")
 _DIGEST_CLAIM_RE = re.compile(r"Claim: (.+?) \|")
 
 
@@ -53,7 +53,14 @@ class MockBackend:
             out.append((m.group(1), 0.9) if m else ("", 0.0))
         return out
 
-    def paraphrase(self, text: str, keep: str | None = None) -> str:
+    def paraphrase(self, text: str, keep: str | None = None, style: str = "paraphrase") -> str:
+        if style == "summary":
+            out = re.sub(r"\brecorded as\b", "documented as", text)
+            return "Summary: " + " ".join(out.split()[:25])
+        if style == "roundtrip":
+            out = re.sub(r"\brecorded as\b", "logged as", text)
+            out = re.sub(r"\barchive\b", "registry", out)
+            return "Translated note: " + out
         out = re.sub(r"\brecorded as\b", "noted as", text)
         out = re.sub(r"\barchive\b", "chronicle", out)
         return out
