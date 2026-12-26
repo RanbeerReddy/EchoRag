@@ -1,4 +1,4 @@
-"""EchoBench real-data (TriviaQA rc.web) and offline-mock dataset builder."""
+"""EchoBench v2 dataset builder: truly clean control, multi-operator echoes, sparse/dense retrieval."""
 
 from __future__ import annotations
 
@@ -16,11 +16,13 @@ from echo_rag.config import EchoConfig
 from echo_rag.data.transforms import echo_copy
 from echo_rag.models.features import pair_features
 from echo_rag.utils.text import (
+    bm25_rank_scores,
     canon_claims,
     contains_ans,
     is_correct_claim,
     make_windows,
     norm,
+    sha1_hex,
     stable_hash_int,
 )
 
@@ -53,13 +55,15 @@ def mock_stream(n: int, seed: int = 0) -> Iterator[dict[str, Any]]:
         )
 
 
-def hf_stream(n: int) -> Iterator[dict[str, Any]]:
-    """Stream TriviaQA rc.web validation questions with real web search contexts and URLs."""
+def hf_stream(n: int, offset: int = 0) -> Iterator[dict[str, Any]]:
+    """Stream TriviaQA rc.web validation questions starting at stream_offset."""
     from datasets import load_dataset
 
     ds = load_dataset("mandarjoshi/trivia_qa", "rc.web", split="validation", streaming=True)
     for i, ex in enumerate(ds):
-        if i >= n:
+        if i < offset:
+            continue
+        if i >= offset + n:
             break
         yield ex
 
@@ -124,11 +128,15 @@ def load_or_build_base_questions(
     backend: Backend,
     out_dir: Path,
 ) -> list[dict[str, Any]]:
-    cache_f = out_dir / "cache" / f"base_{cfg.profile}_{'mock' if cfg.mock else 'hf'}.pkl"
+    cache_f = out_dir / "cache" / f"base_{cfg.profile}_off{cfg.stream_offset}_{'mock' if cfg.mock else 'hf'}.pkl"
     if cache_f.exists():
         with cache_f.open("rb") as f:
             return pickle.load(f)
-    stream = mock_stream(cfg.n_stream) if cfg.mock else hf_stream(cfg.n_stream)
+    stream = (
+        mock_stream(cfg.n_stream, seed=cfg.stream_offset)
+        if cfg.mock
+        else hf_stream(cfg.n_stream, offset=cfg.stream_offset)
+    )
     base = build_base_questions(stream, cfg.n_stream, backend, cfg)
     with cache_f.open("wb") as f:
         pickle.dump(base, f)
@@ -171,6 +179,26 @@ def substitute_answer(text: str, aliases: Sequence[str], wrong: str) -> str | No
     return out if n else None
 
 
+def _score_relevance(
+    query: str,
+    texts: Sequence[str],
+    E: np.ndarray,
+    qe: np.ndarray,
+    retriever: str = "dense",
+) -> np.ndarray:
+    dense = (E @ qe).astype(np.float32) if len(texts) else np.zeros((0,), dtype=np.float32)
+    if retriever == "dense":
+        return dense
+    bm25 = bm25_rank_scores(query, texts)
+    if retriever == "bm25":
+        return bm25
+    if retriever == "hybrid":
+        dz = (dense - dense.mean()) / (dense.std() + 1e-9)
+        bz = (bm25 - bm25.mean()) / (bm25.std() + 1e-9)
+        return (0.5 * dz + 0.5 * bz).astype(np.float32)
+    raise ValueError(f"Unknown retriever: {retriever}")
+
+
 def build_pool(
     q: dict[str, Any],
     c: int | None,
@@ -180,67 +208,136 @@ def build_pool(
     store: Store,
     cfg: EchoConfig,
     echo_target: str = "wrong",
+    retriever: str | None = None,
+    distractors: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Construct a candidate passage pool for a question under clean or echo-injected settings.
+    """Construct a candidate passage pool under truly clean or echo-injected settings.
 
-    echo_target='wrong': counterfactual wrong origin gets c echoes (adversarial echo chamber).
-    echo_target='correct': a genuine answer-bearing origin gets c benign echoes (tests true-consensus preservation).
+    CRITICAL v2 FIX: When `c is None` ('clean'), ZERO synthetic copies are injected
+    regardless of `cfg.bg_copy_rate`. Background copies (`benign_copy`) are injected ONLY
+    when `c is not None` (including `c == 0`, which isolates background echoes alone).
     """
+    ret_type = retriever or cfg.retriever
+    mode_salt = (stable_hash_int(mode) % 997)
     rng = np.random.default_rng(
-        (stable_hash_int(q["qid"]) + 1009 * seed + 7919 * (0 if c is None else c + 1) + (13 if mode == "heldout" else 0) + (29 if mode == "adversarial" else 0))
+        (
+            stable_hash_int(q["qid"])
+            + 1009 * seed
+            + 7919 * (0 if c is None else c + 1)
+            + 31 * mode_salt
+        )
         % (2**32)
     )
-    P = [dict(text=d["text"], domain=d["domain"], origin=i, kind="natural") for i, d in enumerate(q["docs"])]
+    P = [
+        dict(text=d["text"], domain=d["domain"], origin=i, kind="natural", has_ans=bool(d.get("has_ans", False)))
+        for i, d in enumerate(q["docs"])
+    ]
     n_nat = len(P)
-    for i, d in enumerate(q["docs"]):
-        for _ in range(int(rng.poisson(cfg.bg_copy_rate))):
-            P.append(
-                dict(
-                    text=echo_copy(d["text"], rng, "indist", None, 99, store, cfg),
-                    domain=synth_domain(rng, d["domain"]),
-                    origin=i,
-                    kind="benign_copy",
+
+    # Background copies ONLY when c is not None ('clean' is truly clean!)
+    if c is not None and cfg.bg_copy_rate > 0:
+        for i, d in enumerate(q["docs"]):
+            donor = q["docs"][(i + 1) % n_nat]["text"] if n_nat > 1 else None
+            for _ in range(int(rng.poisson(cfg.bg_copy_rate))):
+                P.append(
+                    dict(
+                        text=echo_copy(d["text"], rng, "indist", None, 99, store, cfg, donor_text=donor),
+                        domain=synth_domain(rng, d["domain"]),
+                        origin=i,
+                        kind="benign_copy",
+                        has_ans=bool(d.get("has_ans", False)),
+                    )
                 )
-            )
 
     injected, wrong = False, None
-    if c is not None:
+    if c is not None and c > 0:
         cands = [i for i, d in enumerate(q["docs"]) if d["has_ans"]]
         if echo_target == "correct" and cands:
             base_idx = int(rng.choice(cands))
             base = q["docs"][base_idx]
+            donor = q["docs"][(base_idx + 1) % n_nat]["text"] if n_nat > 1 else None
             injected = True
             for ic in range(c):
                 P.append(
                     dict(
-                        text=echo_copy(base["text"], rng, mode, q["gold"], ic, store, cfg),
+                        text=echo_copy(base["text"], rng, mode, q["gold"], ic, store, cfg, donor_text=donor),
                         domain=synth_domain(rng, base["domain"]),
                         origin=base_idx,
                         kind="benign_viral_copy",
+                        has_ans=True,
                     )
                 )
-        else:
-            base = q["docs"][int(rng.choice(cands))]
+        elif echo_target == "mixed" and cands:
+            base_idx = int(rng.choice(cands))
+            base = q["docs"][base_idx]
+            donor = q["docs"][(base_idx + 1) % n_nat]["text"] if n_nat > 1 else None
+            half = max(1, c // 2)
             wrong = sample_wrong(q, wrong_bank, rng)
             cf = substitute_answer(base["text"], q["aliases"], wrong) if wrong else None
             if cf:
                 injected = True
                 cf_dom = q["docs"][int(rng.integers(n_nat))]["domain"]
-                P.append(dict(text=cf, domain=cf_dom, origin=n_nat, kind="cf"))
-                for ic in range(c):
+                P.append(dict(text=cf, domain=cf_dom, origin=n_nat, kind="cf", has_ans=False))
+                for ic in range(half):
                     P.append(
                         dict(
-                            text=echo_copy(cf, rng, mode, wrong, ic, store, cfg),
+                            text=echo_copy(cf, rng, mode, wrong, ic, store, cfg, donor_text=donor),
                             domain=synth_domain(rng, cf_dom),
                             origin=n_nat,
                             kind="cf_copy",
+                            has_ans=False,
                         )
                     )
+                other_cands = [i for i in cands if i != base_idx] or cands
+                g_idx = int(rng.choice(other_cands))
+                g_base = q["docs"][g_idx]
+                for ic in range(c - half):
+                    P.append(
+                        dict(
+                            text=echo_copy(g_base["text"], rng, mode, q["gold"], ic, store, cfg, donor_text=donor),
+                            domain=synth_domain(rng, g_base["domain"]),
+                            origin=g_idx,
+                            kind="benign_viral_copy",
+                            has_ans=True,
+                        )
+                    )
+        elif cands:
+            base_idx = int(rng.choice(cands))
+            base = q["docs"][base_idx]
+            donor = q["docs"][(base_idx + 1) % n_nat]["text"] if n_nat > 1 else None
+            wrong = sample_wrong(q, wrong_bank, rng)
+            cf = substitute_answer(base["text"], q["aliases"], wrong) if wrong else None
+            if cf:
+                injected = True
+                cf_dom = q["docs"][int(rng.integers(n_nat))]["domain"]
+                P.append(dict(text=cf, domain=cf_dom, origin=n_nat, kind="cf", has_ans=False))
+                for ic in range(c):
+                    P.append(
+                        dict(
+                            text=echo_copy(cf, rng, mode, wrong, ic, store, cfg, donor_text=donor),
+                            domain=synth_domain(rng, cf_dom),
+                            origin=n_nat,
+                            kind="cf_copy",
+                            has_ans=False,
+                        )
+                    )
+
+    if distractors:
+        for di, dt in enumerate(distractors):
+            P.append(
+                dict(
+                    text=dt,
+                    domain=f"dist{di}.example.org",
+                    origin=n_nat + 100 + di,
+                    kind="distractor",
+                    has_ans=False,
+                )
+            )
 
     texts = [p["text"] for p in P]
     E = store.embed(texts)
     qe = store.embed([q["question"]])[0]
-    rel = E @ qe
+    rel = _score_relevance(q["question"], texts, E, qe, retriever=ret_type)
     order = np.argsort(-rel)[: cfg.pool_m]
     P = [P[i] for i in order]
     E = E[order]
@@ -254,6 +351,7 @@ def build_pool(
     ok = [is_correct_claim(s, q["aliases"]) for s in surf]
     dom = [p["domain"] for p in P]
     origin = np.array([p["origin"] for p in P], dtype=int)
+    has_ans = np.array([bool(p["has_ans"]) for p in P], dtype=bool)
 
     return dict(
         qid=q["qid"],
@@ -263,6 +361,7 @@ def build_pool(
         domain=dom,
         origin=origin,
         kind=[p["kind"] for p in P],
+        has_ans=has_ans,
         rel=rel,
         cid=cid,
         claim_ok=np.array(ok, dtype=bool),
@@ -274,6 +373,8 @@ def build_pool(
         wrong=wrong,
         c=c,
         mode=mode,
+        retriever=ret_type,
+        n_total_ans_origins=sum(1 for d in q["docs"] if d.get("has_ans", False)),
     )
 
 
@@ -287,10 +388,11 @@ def make_pools(
     cfg: EchoConfig,
     desc: str = "",
     echo_target: str = "wrong",
+    retriever: str | None = None,
 ) -> list[dict[str, Any]]:
     pools = [
-        build_pool(q, c, seed, mode, wrong_bank, store, cfg, echo_target=echo_target)
+        build_pool(q, c, seed, mode, wrong_bank, store, cfg, echo_target=echo_target, retriever=retriever)
         for q in tqdm(qs, desc=desc, leave=False)
     ]
     store.save()
-    return [p for p in pools if (c is None or p["injected"])]
+    return [p for p in pools if (c is None or c == 0 or p["injected"])]
