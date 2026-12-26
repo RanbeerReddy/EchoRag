@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Pre-registered primary comparisons (question-level cluster bootstrap, Holm--Bonferroni adjusted).}
+\label{tab:sig}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+ & metric & diff & lo & hi & dz & p & p_holm \\
+comparison &  &  &  &  &  &  &  \\
+\midrule
+ECHO-GLS vs Hard-dedup+NB (c=8 acc) & acc & 0.019800 & 0.002800 & 0.038100 & 0.141700 & 0.024800 & 0.073200 \\
+ECHO-MPF vs Hard-dedup+NB (c=8 AURC) & AURC & -0.018500 & -0.029500 & -0.008700 & NaN & 0.002000 & 0.010000 \\
+ECHO-MPF vs Rahadi-MC+NB (c=8 AURC) & AURC & -0.002700 & -0.004400 & -0.001100 & NaN & 0.002000 & 0.010000 \\
+ECHO-GLS vs TFIDF-dedup+NB (c=8 acc) & acc & 0.039500 & 0.016900 & 0.062100 & 0.222700 & 0.001200 & 0.007200 \\
+ECHO-GLS vs Naive-Bayes (clean acc) & acc & 0.004200 & 0.000000 & 0.012500 & 0.064500 & 0.737900 & 0.737900 \\
+ECHO-MPF vs Hard-dedup+NB (c=8 Brier) & Brier & -0.006700 & -0.012500 & -0.000800 & -0.146100 & 0.024400 & 0.073200 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
