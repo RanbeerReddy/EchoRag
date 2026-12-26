@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\small
+\caption{End-to-end generation (Qwen/Qwen2.5-0.5B-Instruct, N=30, c=8, seed 0).}
+\label{tab:gen}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+ & correct & exact_match & token_f1 & echo_follow & abstain & acc_on_answered \\
+system &  &  &  &  &  &  \\
+\midrule
+vanilla & 0.400000 & 0.300000 & 0.430000 & 0.200000 & 0.000000 & 0.400000 \\
+vanilla_warn & 0.467000 & 0.333000 & 0.493000 & 0.100000 & 0.000000 & 0.467000 \\
+exact_dedup & 0.467000 & 0.367000 & 0.514000 & 0.167000 & 0.000000 & 0.467000 \\
+minhash_dedup & 0.500000 & 0.367000 & 0.536000 & 0.100000 & 0.000000 & 0.500000 \\
+embed_dedup & 0.467000 & 0.400000 & 0.530000 & 0.133000 & 0.000000 & 0.467000 \\
+dedup & 0.500000 & 0.400000 & 0.547000 & 0.133000 & 0.000000 & 0.500000 \\
+echo & 0.400000 & 0.300000 & 0.462000 & 0.133000 & 0.033000 & 0.414000 \\
+echo_mpf & 0.500000 & 0.400000 & 0.513000 & 0.100000 & 0.067000 & 0.536000 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
