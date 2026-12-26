@@ -1,0 +1,10 @@
+{
+  "runtime_sec": 272.82,
+  "runtime_min": 4.55,
+  "status": {
+    "NatProv": "INSUFFICIENT_LABELED_PAIRS (0 pairs from 1000 articles)",
+    "E7_E9_E10lex": "DONE",
+    "E11_hotpotqa": "SKIPPED_BUDGET",
+    "E11_ramdocs": "SKIPPED_BUDGET"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "profile": "lightweight_v2",
+  "source_full_dir": "echo_rag_out\\laptop_v2",
+  "seed": 0,
+  "budget_minutes": 25,
+  "total_runtime_sec": 1454.47,
+  "total_runtime_min": 24.24,
+  "stage_status": {
+    "E5": "DONE",
+    "E6_E7_E9": "SKIPPED_BUDGET",
+    "NatProv": "SKIPPED_BUDGET",
+    "E11": "SKIPPED_BUDGET",
+    "E8": "DONE (N=30)"
+  },
+  "stage_timings_sec": {
+    "E5_sec": 1366.0,
+    "Stage2_sec": 0.0,
+    "NatProv_sec": 0.0,
+    "E11_sec": 0.0,
+    "E8_sec": 87.3
+  },
+  "peak_memory": {
+    "peak_vram_mb": 1329.306640625
+  },
+  "date": "2026-12-26 19:18:29"
+}
