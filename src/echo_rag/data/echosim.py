@@ -11,12 +11,14 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
 from echo_rag.fusion.aggregators import (
+    _sample_cluster_inverse_weights,
     clusters,
     echo_weights_cap,
     echo_weights_gls,
+    echo_weights_rahadi_mc,
     echo_weights_soft,
 )
-from echo_rag.utils.stats import ece_score, llr_vec, risk_cov
+from echo_rag.utils.stats import ece_score, llr_vec, risk_cov, softmax_batch
 
 SIM_K = 5
 SIM_FEATS: dict[str, list[int]] = {
@@ -238,6 +240,18 @@ def run_echosim_suite(
     def m_echo_gls(q, D):
         return _votes(q, echo_weights_gls(D, np.ones(q["m"], dtype=bool), reg=0.15), llr_vec(q["r"], SIM_K))
 
+    def m_rahadi_mc(q, D):
+        w, _, _ = echo_weights_rahadi_mc(D, np.ones(q["m"], dtype=bool), n_samples=24, seed=0)
+        return _votes(q, w, llr_vec(q["r"], SIM_K))
+
+    def m_echo_mpf_samples(q, D):
+        W_s, _ = _sample_cluster_inverse_weights(D, np.ones(q["m"], dtype=bool), n_samples=24, seed=0)
+        st = llr_vec(q["r"], SIM_K)
+        Z = np.zeros((W_s.shape[0], SIM_K), dtype=float)
+        for i in range(q["m"]):
+            Z[:, q["ans"][i]] += W_s[:, i] * st[i]
+        return Z
+
     def m_oracle(q, D=None):
         Y = q["Y"] - np.eye(q["m"])
         return _votes(q, echo_weights_soft(Y), llr_vec(q["r"], SIM_K))
@@ -248,6 +262,7 @@ def run_echosim_suite(
         "Naive-Bayes": (m_nb, False),
         "MMR+NB": (m_mmr, False),
         "Hard-dedup+NB": (m_dedup, True),
+        "Rahadi-MC+NB": (m_rahadi_mc, True),
         "ECHO": (m_echo, True),
         "ECHO-cap": (m_echo_cap, True),
         "ECHO-GLS": (m_echo_gls, True),
@@ -276,6 +291,31 @@ def run_echosim_suite(
                 T=T,
             )
         )
+
+    # ECHO-MPF (BMA over sampled provenance graphs)
+    Zv_s = [m_echo_mpf_samples(q, q["D"]) for q in val]
+    Zt_s = [m_echo_mpf_samples(q, q["D"]) for q in test]
+    best_nll, T_mpf = 1e9, 1.0
+    for T_c in np.logspace(-2, 1.6, 40):
+        Pv = np.stack([softmax_batch(T_c * Z).mean(axis=0) for Z in Zv_s])
+        nll = float(-np.log(Pv[np.arange(len(yv)), yv] + 1e-12).mean())
+        if nll < best_nll:
+            best_nll, T_mpf = nll, float(T_c)
+    Pt = np.stack([softmax_batch(T_mpf * Z).mean(axis=0) for Z in Zt_s])
+    pred_m, conf_m = Pt.argmax(1), Pt.max(1)
+    cor_m = (pred_m == yt).astype(float)
+    _, risk_m = risk_cov(conf_m, cor_m)
+    rows.append(
+        dict(
+            method="ECHO-MPF",
+            acc=float(cor_m.mean()),
+            acc_at_80cov=float(1.0 - risk_m[max(0, int(0.8 * len(risk_m)) - 1)]),
+            ECE=ece_score(conf_m, cor_m),
+            NLL=float(-np.log(Pt[np.arange(len(yt)), yt] + 1e-12).mean()),
+            AURC=float(risk_m.mean()),
+            T=T_mpf,
+        )
+    )
 
     k_true = np.array([len(set(q["origin"])) for q in test], dtype=float)
     k_hat = np.array([echo_weights_soft(q["D"]).sum() for q in test], dtype=float)
