@@ -1,0 +1,27 @@
+profile: lightweight_v2
+mock: false
+source_full_dir: echo_rag_out/laptop_v2
+out_dir: echo_rag_out/lightweight_v2
+stream_offset: 3000
+n_q: 600
+seeds: [0]
+copies: [null, 8]
+k: 8
+pool_m: 24
+max_windows: 40
+bg_copy_rate: 0.5
+llm_copies: 1
+llm_para_eval_n: 30
+n_hotpot: 50
+n_ramdocs: 50
+n_ccnews_stream: 1000
+n_human_export: 200
+gen_eval_n: 30
+gen_model: Qwen/Qwen2.5-0.5B-Instruct
+para_model: Qwen/Qwen2.5-0.5B-Instruct
+boot: 1000
+mpf_samples: 32
+max_budget_minutes: 25
+emb_model: sentence-transformers/all-MiniLM-L6-v2
+qa_model: deepset/roberta-base-squad2
+split_seed: 2026

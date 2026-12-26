@@ -1,0 +1,35 @@
+profile: t4
+mock: false
+out_dir: echo_rag_out/t4
+stream_offset: 3000
+n_stream: 5500
+n_q: 1000
+n_hotpot: 400
+n_ramdocs: 300
+n_ccnews_stream: 15000
+use_natural_bench: true
+n_human_export: 200
+seeds: [0, 1, 2]
+copies: [null, 0, 2, 5, 8]
+train_copies: [2, 5, 8]
+train_seeds: [100, 101]
+k: 8
+pool_m: 28
+max_windows: 50
+bg_copy_rate: 0.5
+llm_copies: 4
+gen_eval_n: 200
+boot: 5000
+mpf_samples: 48
+retriever: dense
+emb_model: BAAI/bge-small-en-v1.5
+qa_model: deepset/roberta-base-squad2
+para_model: Qwen/Qwen2.5-3B-Instruct
+gen_model: Qwen/Qwen2.5-3B-Instruct
+gen_models_eval:
+  - Qwen/Qwen2.5-1.5B-Instruct
+  - Qwen/Qwen2.5-3B-Instruct
+load_in_4bit: true
+dep_feature_group: content_transfer
+dep_kind: calibrated_gbdt
+split_seed: 2026
